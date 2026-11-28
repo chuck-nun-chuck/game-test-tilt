@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#18203a">
-<title>Рапира — прототип</title>
+<title>Сабля — прототип</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: дуэль на рассвете, XVII век; спокойная сталь, латунь, камень
-   IDEA: телефон — чашка гарды рапиры, клинок выходит из его спины
-   PICTURE: вид от первого лица: двор с арками, тренировочный манекен, твой клинок и гарда
+/* VOICE: дуэль на рассвете; холодная сталь, латунь, камень
+   IDEA: телефон — эфес сабли, изогнутый клинок выходит из его спины
+   PICTURE: вид от первого лица: двор с арками, манекен, твоя сабля с дужкой гарды
    COLOUR and TYPE: рассветное небо, тёмный камень, латунь #e0b04a; Alegreya SC + Alegreya Sans
-   LAYOUT: сцена на весь экран, сверху режимы, слева HUD и отладка, внизу зона большого пальца */
+   LAYOUT: сцена на весь экран, сверху режимы, слева HUD и отладка, внизу зона большого пальца с блоками */
 :root{--ui:rgba(14,12,20,.62);--ink:#f3ece2;--mut:#bdb1a3;--brass:#e0b04a;--red:#ff7a66;--line:rgba(255,255,255,.15)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#18203a;color:var(--ink);font:16px/1.4 'Alegreya Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -44,14 +44,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 .toast.on{animation:pop .9s ease-out forwards}
 .toast.good{color:var(--brass)}.toast.bad{color:var(--red)}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-40%) scale(.9)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%)}}
-.thumb{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(50vw,240px);height:min(34vh,230px);border-radius:28px;background:rgba(14,12,20,.4);border:1.5px dashed rgba(255,255,255,.25);touch-action:none;z-index:2}
+.thumb{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(52vw,240px);height:min(34vh,230px);border-radius:28px;background:rgba(14,12,20,.4);border:1.5px dashed rgba(255,255,255,.25);touch-action:none;z-index:2}
 .thumb.r{right:12px}.thumb.l{left:12px}
 .thumb .hint{position:absolute;top:10px;left:14px;right:14px;font-size:13px;color:var(--mut);line-height:1.3;pointer-events:none;white-space:pre-line}
-.rb{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(30,26,36,.85);display:grid;place-items:center;touch-action:none;font-weight:700}
-.rb[data-k=dagger]{width:86px;height:86px;bottom:12px}
-.rb[data-k=feint]{width:70px;height:70px;bottom:22px}
-.thumb.r .rb[data-k=dagger]{right:12px}.thumb.r .rb[data-k=feint]{right:106px}
-.thumb.l .rb[data-k=dagger]{left:12px}.thumb.l .rb[data-k=feint]{left:106px}
+.rb{position:absolute;bottom:12px;width:calc(50% - 15px);height:82px;border-radius:22px;border:2px solid rgba(255,255,255,.3);background:rgba(30,26,36,.85);display:grid;place-items:center;touch-action:none;font-weight:700;font-size:16px}
+.rb[data-k=l]{left:10px}.rb[data-k=r]{right:10px}
 .rb.on{background:var(--brass);color:#1d1408;border-color:var(--brass)}
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 20px);background:rgba(12,10,18,.84);backdrop-filter:blur(4px);z-index:5;overflow:auto;touch-action:pan-y}
 .ov[hidden],.sheet[hidden],.cd[hidden]{display:none}
@@ -85,9 +82,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 
 <div class="top">
   <div class="seg" role="group" aria-label="Упражнение">
-    <button data-d="thrust" aria-pressed="true">Уколы</button>
-    <button data-d="cut" aria-pressed="false">Порезы</button>
-    <button data-d="parry" aria-pressed="false">Парады</button>
+    <button data-d="cut" aria-pressed="true">Рубка</button>
+    <button data-d="thrust" aria-pressed="false">Уколы</button>
+    <button data-d="defend" aria-pressed="false">Защита</button>
   </div>
   <button class="ib" id="cal">Стойка</button>
   <button class="ib" id="gear" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M19 6h1M4 12h4M13 12h7M4 18h12M21 18h-1"/><circle cx="16.5" cy="6" r="2.2"/><circle cx="10.5" cy="12" r="2.2"/><circle cx="18.5" cy="18" r="2.2"/></svg></button>
@@ -95,13 +92,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 
 <div class="hud">
   <div class="ln" id="ln">En garde</div>
-  <div class="ls" id="ls">центр</div>
+  <div class="ls" id="ls"></div>
   <div class="dist" id="dist"></div>
   <div class="score" id="score"></div>
   <div class="task" id="task"></div>
   <div class="dbg" id="dbg">
     <div class="meter"><span>Укол</span><div class="bar"><i id="b_a"></i><s></s></div><span class="num" id="n_a">0</span></div>
-    <div class="meter"><span>Порез</span><div class="bar"><i id="b_w"></i><s></s></div><span class="num" id="n_w">0</span></div>
+    <div class="meter"><span>Рубка</span><div class="bar"><i id="b_w"></i><s></s></div><span class="num" id="n_w">0</span></div>
     <div class="ang" id="ang"></div>
     <div class="log" id="log"></div>
   </div>
@@ -112,21 +109,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 <div class="thumb r" id="thumb">
   <div class="hint">↑ шаг вперёд · ↓ назад
 ⇄ вольт · 2× тап — выпад</div>
-  <button class="rb" data-k="feint">Финт</button>
-  <button class="rb" data-k="dagger">Кинжал</button>
+  <button class="rb" data-k="l">← Блок</button>
+  <button class="rb" data-k="r">Блок →</button>
 </div>
 
 <div class="cd" id="cd" hidden><div><b>Замри</b>фиксирую стойку</div></div>
 
 <div class="ov" id="start">
   <div class="card">
-    <h1>Рапира: прототип управления</h1>
-    <p>Держи телефон одной рукой вертикально, экраном к себе. Телефон — это чашка гарды, клинок выходит из его спины: куда смотрит спина телефона, туда идёт кончик.</p>
+    <h1>Сабля: прототип управления</h1>
+    <p>Держи телефон одной рукой вертикально, экраном к себе. Телефон — это эфес, клинок выходит из его спины: куда смотрит спина телефона, туда идёт острие.</p>
     <ul>
-      <li>Небольшой поворот кисти — смена линии: кварта, сикста, септима, октава.</li>
+      <li>Резкий взмах кистью — рубящий удар в ту сторону, куда махнул.</li>
       <li>Толчок телефона от себя — укол.</li>
-      <li>Резкий взмах кистью — порез.</li>
-      <li>Большой палец: «Кинжал» и «Финт» удерживать; свайп вверх или вниз — шаг, вбок — вольт, двойной тап — выпад.</li>
+      <li>«← Блок» и «Блок →» держи, когда удар идёт слева или справа. Удар в голову закрывай, подняв клинок вверх — это квинта.</li>
+      <li>Свайп вверх или вниз — шаг, вбок — вольт, двойной тап — выпад.</li>
     </ul>
     <small>Включи блокировку поворота экрана. Пороги и гашение толчков от касаний — в настройках справа вверху.</small>
     <button class="big" id="go">Встать в стойку</button>
@@ -144,26 +141,28 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const DEF={hand:'right',range:25,thr:10,zDom:true,cuts:true,cutThr:380,cutAmp:18,sup:true,supMs:100,perf:200,sound:true,debug:true};
+const DEF={hand:'right',range:25,thr:10,zDom:true,cutThr:380,cutAmp:18,cutTol:35,high:.55,sup:true,supMs:100,perf:220,sound:true,debug:true};
 let cfg={...DEF};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('rapier-proto-1')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('rapier-proto-1',JSON.stringify(cfg))}catch(e){}};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('sabre-proto-1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('sabre-proto-1',JSON.stringify(cfg))}catch(e){}};
 
-const LN={hi:['Кварта','верх · внутрь'],ho:['Сикста','верх · наружу'],li:['Септима','низ · внутрь'],lo:['Октава','низ · наружу'],c:['En garde','центр']};
-const LINES=['hi','ho','li','lo'],ARW={r:'→',l:'←',u:'↑',d:'↓'};
-const TASK={thrust:'Целься в горящую мишень и толкни телефон от себя.',cut:'Резко махни кистью по стрелке.',parry:'Переведи клинок в подсвеченную линию до удара. Успел в последний момент — идеальная парада, затем рипост уколом.'};
-const REACH=2.0,LUNGE=.85;
+const CUTS={d:{a:Math.PI/2,n:'Голова'},r:{a:0,n:'Бок'},l:{a:Math.PI,n:'Бок'},dr:{a:Math.PI/4,n:'Плечо'},dl:{a:Math.PI*3/4,n:'Плечо'}};
+const CUTKEYS=Object.keys(CUTS),ARW8=['→','↘','↓','↙','←','↖','↑','↗'];
+const TGT={c:[0,.05],l:[-.12,.12],r:[.12,.12],b:[0,-.16]};
+const ATK={l:'Слева',r:'Справа',h:'Голова'};
+const TASK={cut:'Руби по стрелке: резкий взмах кистью в её сторону.',thrust:'Целься в горящую мишень и толкни телефон от себя.',defend:'Удар слева или справа — держи нужный блок. В голову — подними клинок. Поздно, но вовремя — идеально, затем ответный удар.'};
+const REACH=1.9,LUNGE=.85;
 let W=0,H=0,dpr=1,gt=0,started=false,calT=0;
-const st={drill:'thrust',dist:2.6,distV:2.6,lungeT:-1e9,volteT:-1e9,volteDir:0,camX:0,
-  sc:{hit:0,miss:0,cut:0,parry:0,perfect:0,rip:0,dagger:0,dodge:0,taken:0},
-  target:null,cutDir:null,nextAt:0,atk:{phase:'rest',line:'hi',t0:-1e9,at:800},
-  riposteUntil:-1,slowUntil:0,thrustT:-1e9,feintT:-1e9,cutT:-1e9,cutFrom:[0,0],flashT:-1e9,line:'c',lineGt:0};
-const aim={x:0,y:0},aimS={x:0,y:0},held={dagger:false,feint:false};
+const st={drill:'cut',dist:2.0,distV:2.0,lungeT:-1e9,volteT:-1e9,volteDir:0,camX:0,
+  sc:{cut:0,hit:0,miss:0,block:0,perfect:0,rip:0,dodge:0,taken:0},
+  target:null,cutDir:null,nextAt:0,atk:{phase:'rest',line:'l',t0:-1e9,at:800},
+  riposteUntil:-1,slowUntil:0,thrustT:-1e9,cutT:-1e9,cutFrom:[0,0],flashT:-1e9,high:false,highGt:0};
+const aim={x:0,y:0},aimS={x:0,y:0},held={l:false,r:false},pressGt={l:0,r:0};
 let supUntil=0,thrustBlock=0,cutBlock=0,R0=null,Rcur=null,gotOri=false,gotMot=false,gL=null;
 let peakA=0,peakW=0;
 const hist=[],logs=[],parts=[];
 
-/* ---------- ориентация: матрица поворота, без проблем «шарнирного замка» ---------- */
+/* ---------- ориентация через матрицу поворота ---------- */
 const D=Math.PI/180;
 function mul(A,B){const C=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)C[i*3+j]=A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j];return C}
 function rotM(a,b,g){a*=D;b*=D;g*=D;const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
@@ -188,7 +187,7 @@ function track(now,a){
   const s1=at(now-50),s2=at(now-150);if(!s1||!s2)return;
   const dt=(now-s1.t)/1000;if(dt<.02)return;
   const sp=Math.hypot(a.y-s1.y,a.p-s1.p)/dt;if(sp>peakW)peakW=sp;
-  if(!cfg.cuts||!started||now<cutBlock)return;
+  if(!started||now<cutBlock)return;
   const sw=[a.y-s2.y,a.p-s2.p],amp=Math.hypot(sw[0],sw[1]);
   if(sp>cfg.cutThr&&amp>cfg.cutAmp)doCut(now,sw,sp,amp);
 }
@@ -208,26 +207,26 @@ function onMot(e){
   doThrust(now,az.toFixed(1)+' м/с²');
 }
 
-/* ---------- геометрия сцены ---------- */
+/* ---------- геометрия ---------- */
 function geo(){
   const f=H*.95,hz=H*.47,s=f/st.distV,cx=W/2+st.camX,Y=h=>hz+(1.6-h)*s;
   return{f,s,cx,hz,Y,tx:cx,ty:Y(1.27)};
 }
 const aimPt=g=>[g.tx+aimS.x*.4*g.s,g.ty-aimS.y*.4*g.s];
-const sideOf=l=>(l[1]==='i'?-1:1)*(cfg.hand==='right'?1:-1);
-function targetPt(g,l){return[g.tx+sideOf(l)*.11*g.s,g.ty-(l[0]==='h'?.13:-.15)*g.s,.075*g.s]}
-function strikePt(l){return[W/2+sideOf(l)*W*.24,H*(l[0]==='h'?.36:.6)]}
-function inTorso(g,p){const dx=(p[0]-g.tx)/(.21*g.s),dy=(p[1]-g.ty)/(.3*g.s);return dx*dx+dy*dy<=1}
-function lineOf(a){if(Math.hypot(a.x,a.y)<.18)return'c';const ins=cfg.hand==='right'?a.x<0:a.x>0;return(a.y>0?'h':'l')+(ins?'i':'o')}
+function targetPt(g,k){const t=TGT[k];return[g.tx+t[0]*g.s,g.ty-t[1]*g.s,.075*g.s]}
+function cutPt(g,k){return k==='d'?[g.tx,g.Y(1.74)]:k.length===2?[g.tx,g.Y(1.45)]:[g.tx,g.ty]}
+function strikePt(l){return l==='h'?[W/2,H*.25]:[l==='l'?W*.2:W*.8,H*.5]}
+function inTorso(g,p){const dx=(p[0]-g.tx)/(.24*g.s),dy=(p[1]-g.Y(1.4))/(.5*g.s);return dx*dx+dy*dy<=1}
 const reachDist=()=>st.dist-(performance.now()-st.lungeT<700?LUNGE:0);
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- действия ---------- */
+function riposte(p,v){st.riposteUntil=-1;st.sc.rip++;hitFx(p);toast('Ответ!','good');addLog(`Ответный удар (${v})`)}
 function doThrust(now,v){
   thrustBlock=now+420;cutBlock=Math.max(cutBlock,now+250);
-  if(held.feint){st.feintT=now;snd('whoosh',.5);toast('Финт','');addLog(`Финт (${v})`);return}
   st.thrustT=now;snd('whoosh');
   const g=geo(),p=aimPt(g);
-  if(gt<st.riposteUntil&&inTorso(g,p)){st.riposteUntil=-1;st.sc.rip++;hitFx(p);toast('Рипост!','good');addLog(`Рипост (${v})`);return}
+  if(gt<st.riposteUntil&&inTorso(g,p)){riposte(p,'укол '+v);return}
   const de=reachDist();
   if(st.drill==='thrust'){
     if(de>REACH+.05){toast('Не достал','bad');addLog(`Укол ${v}: далеко, ${de.toFixed(1)} м`);return}
@@ -240,38 +239,44 @@ function doThrust(now,v){
 function doCut(now,sw,sp,amp){
   cutBlock=now+450;thrustBlock=Math.max(thrustBlock,now+250);
   st.cutT=now;st.cutFrom=[aimS.x-sw[0]/cfg.range,aimS.y-sw[1]/cfg.range];snd('whoosh',1.3);
-  const dir=Math.abs(sw[0])>Math.abs(sw[1])?(sw[0]>0?'r':'l'):(sw[1]>0?'u':'d');
-  const txt=`Порез ${ARW[dir]} ${Math.round(sp)}°/с, ${Math.round(amp)}°`;
+  const ang=Math.atan2(-sw[1],sw[0]),arw=ARW8[((Math.round(ang/(Math.PI/4))%8)+8)%8];
+  const txt=`Удар ${arw} ${Math.round(sp)}°/с, ${Math.round(amp)}°`;
+  const g=geo();
+  if(gt<st.riposteUntil&&reachDist()<=REACH+.2){riposte([g.tx,g.Y(1.45)],txt);return}
   if(st.drill!=='cut'){addLog(txt);return}
   if(reachDist()>REACH+.2){toast('Не достал','bad');addLog(txt+': далеко');return}
-  if(dir===st.cutDir){st.sc.cut++;const g=geo();hitFx([g.tx,g.ty]);toast('Порез!','good');addLog(txt+': верно');st.cutDir=null;st.nextAt=gt+450}
-  else{st.sc.miss++;toast('Не туда','bad');addLog(txt+': не то направление')}
+  const c=st.cutDir&&CUTS[st.cutDir];
+  if(c&&Math.abs(wrapA(ang-c.a))<=cfg.cutTol*D){st.sc.cut++;hitFx(cutPt(g,st.cutDir));toast('Удар!','good');addLog(txt+': верно');st.cutDir=null;st.nextAt=gt+450}
+  else{st.sc.miss++;toast('Не туда','bad');addLog(txt+(c?`: нужно ${ARW8[Math.round(c.a/(Math.PI/4))]}`:''))}
 }
 function step(d){st.dist=clamp(st.dist+d*.5,1.4,4.5);snd('step');addLog(d<0?'Шаг вперёд':'Шаг назад')}
 function lunge(){st.lungeT=performance.now();snd('step');addLog('Выпад')}
 function volte(d){st.volteT=performance.now();st.volteDir=d;snd('whoosh',.6);addLog('Вольт '+(d>0?'вправо':'влево'))}
-function resolve(){
-  const A=st.atk,now=performance.now(),p=strikePt(A.line),nm=LN[A.line][0];
-  if(now-st.volteT<450){st.sc.dodge++;toast('Вольт!','good');addLog('Удар: ушёл вольтом');return}
-  if(st.line===A.line){
-    const late=gt-st.lineGt,perfect=late<=cfg.perf;clash(p,perfect,1);
-    if(perfect){st.sc.perfect++;st.slowUntil=now+450;st.riposteUntil=gt+900;toast('Идеальная парада!','good');addLog(`Парада ${nm}: идеально, ${Math.round(late)} мс`)}
-    else{st.sc.parry++;st.riposteUntil=gt+550;toast('Парада','good');addLog(`Парада ${nm}: в линии ${Math.round(late)} мс`)}
-    return}
-  if(held.dagger){st.sc.dagger++;clash(p,false,.6);toast('Кинжал','');addLog(`${nm}: принято кинжалом`);return}
-  st.sc.taken++;st.flashT=now;snd('hurt');buzz(140);toast('Пропущен','bad');addLog(`Пропущен удар: ${nm.toLowerCase()}`);
+function good(p,late,what){
+  const perfect=late<=cfg.perf;clash(p,perfect);
+  if(perfect){st.sc.perfect++;st.slowUntil=performance.now()+450;st.riposteUntil=gt+900;toast('Идеальный блок!','good')}
+  else{st.sc.block++;st.riposteUntil=gt+550;toast('Блок','good')}
+  addLog(`${what}: ${perfect?'идеально':'в блоке'}, ${Math.round(late)} мс`);
 }
-const pick=()=>LINES[Math.random()*4|0];
+function resolve(){
+  const A=st.atk,now=performance.now(),p=strikePt(A.line);
+  if(now-st.volteT<450){st.sc.dodge++;toast('Вольт!','good');addLog('Удар: ушёл вольтом');return}
+  if(A.line==='h'){if(st.high){good(p,gt-st.highGt,'Голова, квинта');return}}
+  else{const o=A.line==='l'?'r':'l';
+    if(held[A.line]){good(p,gt-pressGt[A.line],'Блок '+(A.line==='l'?'слева':'справа'));return}
+    if(held[o]){st.sc.taken++;st.flashT=now;snd('hurt');buzz(140);toast('Не та сторона','bad');addLog(`Удар ${ATK[A.line].toLowerCase()}, а блок с другой стороны`);return}}
+  st.sc.taken++;st.flashT=now;snd('hurt');buzz(140);toast('Пропущен','bad');addLog(`Пропущен удар: ${ATK[A.line].toLowerCase()}`);
+}
 function upd(){
-  if(st.drill==='thrust'&&!st.target&&gt>st.nextAt)st.target=pick();
-  if(st.drill==='cut'&&!st.cutDir&&gt>st.nextAt)st.cutDir='rlud'[Math.random()*4|0];
-  if(st.drill==='parry'){const A=st.atk;
-    if(A.phase==='rest'&&gt>A.at){A.phase='wind';A.line=pick();A.t0=gt;A.at=gt+700+Math.random()*450}
+  if(st.drill==='thrust'&&!st.target&&gt>st.nextAt){const k=Object.keys(TGT);st.target=k[Math.random()*k.length|0]}
+  if(st.drill==='cut'&&!st.cutDir&&gt>st.nextAt)st.cutDir=CUTKEYS[Math.random()*CUTKEYS.length|0];
+  if(st.drill==='defend'){const A=st.atk;
+    if(A.phase==='rest'&&gt>A.at){A.phase='wind';A.line='llrrh'[Math.random()*5|0];A.t0=gt;A.at=gt+700+Math.random()*450}
     else if(A.phase==='wind'&&gt>=A.at){resolve();A.phase='rest';A.t0=gt;A.at=gt+1000+Math.random()*900}}
 }
 
 /* ---------- эффекты и звук ---------- */
-function clash(p,perfect,m){for(let i=0;i<(perfect?28:14);i++)parts.push({x:p[0],y:p[1],vx:(Math.random()-.5)*760,vy:-Math.random()*520-60,l:1,c:'#fff1bf'});snd('clash',perfect?1.12:m);buzz(perfect?[25,40,25]:30)}
+function clash(p,perfect){for(let i=0;i<(perfect?28:14);i++)parts.push({x:p[0],y:p[1],vx:(Math.random()-.5)*760,vy:-Math.random()*520-60,l:1,c:'#fff1bf'});snd('clash',perfect?1.12:1);buzz(perfect?[25,40,25]:30)}
 function hitFx(p){for(let i=0;i<10;i++)parts.push({x:p[0],y:p[1],vx:(Math.random()-.5)*360,vy:-Math.random()*260,l:1,c:'#d7b48a'});snd('thud');buzz(25)}
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let ac=null,noise=null;
@@ -281,8 +286,8 @@ function env(g,t,a,pk,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRamp
 function nz(t,dur,type,f0,f1,pk){const s=ac.createBufferSource();s.buffer=noise;const bf=ac.createBiquadFilter();bf.type=type;bf.frequency.setValueAtTime(f0,t);bf.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=ac.createGain();env(g,t,.01,pk,dur);s.connect(bf).connect(g).connect(ac.destination);s.start(t);s.stop(t+dur+.05)}
 function tone(t,f,dur,pk,type,f1){const o=ac.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=ac.createGain();env(g,t,.003,pk,dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)}
 function snd(k,m=1){if(!cfg.sound||!ac)return;try{const t=ac.currentTime;
-  if(k==='whoosh')nz(t,.18*m,'bandpass',500,1800,.25);
-  else if(k==='clash'){[2150,3240,4410,5980].forEach((f,i)=>tone(t,f*m,.5-i*.08,.12/(i+1)+.02));nz(t,.06,'highpass',3000,6000,.3)}
+  if(k==='whoosh')nz(t,.18*m,'bandpass',450,1700,.28);
+  else if(k==='clash'){[1900,2950,4100,5600].forEach((f,i)=>tone(t,f*m,.55-i*.08,.12/(i+1)+.02));nz(t,.06,'highpass',2800,6000,.3)}
   else if(k==='thud'){tone(t,140,.16,.5,'sine',60);nz(t,.08,'lowpass',900,300,.4)}
   else if(k==='hurt')tone(t,110,.25,.3,'square',70);
   else if(k==='step')nz(t,.07,'lowpass',600,200,.35);
@@ -318,52 +323,63 @@ function drawDummy(g){
   ctx.strokeStyle='rgba(60,40,20,.5)';ctx.beginPath();ctx.moveTo(cx-.11*s,Y(1.74));ctx.lineTo(cx+.11*s,Y(1.74));ctx.stroke();
 }
 function drawTargets(g,now){
-  for(const l of LINES){const[x,y,r]=targetPt(g,l);
-    if(st.target===l){const pu=.5+.5*Math.sin(now/160),gl=ctx.createRadialGradient(x,y,0,x,y,r*2.4);gl.addColorStop(0,'rgba(240,190,80,.9)');gl.addColorStop(1,'rgba(240,190,80,0)');
-      ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,y,r*2.4,0,7);ctx.fill();ctx.strokeStyle='#ffe3a0';ctx.lineWidth=2+pu*2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();label(LN[l][0],x,y-r*1.9-8)}
+  for(const k in TGT){const[x,y,r]=targetPt(g,k);
+    if(st.target===k){const pu=.5+.5*Math.sin(now/160),gl=ctx.createRadialGradient(x,y,0,x,y,r*2.4);gl.addColorStop(0,'rgba(240,190,80,.9)');gl.addColorStop(1,'rgba(240,190,80,0)');
+      ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,y,r*2.4,0,7);ctx.fill();ctx.strokeStyle='#ffe3a0';ctx.lineWidth=2+pu*2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke()}
     else{ctx.strokeStyle='rgba(255,240,220,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke()}}
 }
-function drawArrow(g,dir,now){
-  const a={r:0,l:Math.PI,u:-Math.PI/2,d:Math.PI/2}[dir],L=.36*g.s,w=.07*g.s,pu=.88+.12*Math.sin(now/150);
-  ctx.save();ctx.translate(g.tx,g.ty);ctx.rotate(a);ctx.scale(pu,pu);ctx.fillStyle='rgba(240,190,80,.94)';ctx.strokeStyle='#2a1a08';ctx.lineWidth=2;
+function drawArrow(g,k,now){
+  const c=CUTS[k],p=cutPt(g,k),L=.4*g.s,w=.07*g.s,pu=.88+.12*Math.sin(now/150);
+  ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(c.a);ctx.scale(pu,pu);ctx.fillStyle='rgba(240,190,80,.94)';ctx.strokeStyle='#2a1a08';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(-L/2,-w/2);ctx.lineTo(L/2-w*1.4,-w/2);ctx.lineTo(L/2-w*1.4,-w*1.3);ctx.lineTo(L/2,0);ctx.lineTo(L/2-w*1.4,w*1.3);ctx.lineTo(L/2-w*1.4,w/2);ctx.lineTo(-L/2,w/2);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  label(c.n,p[0],p[1]-L*.55-14);
 }
 function drawAttack(g){
   const A=st.atk;let p;
   if(A.phase==='wind')p=Math.min(1,(gt-A.t0)/(A.at-A.t0));else{const r=(gt-A.t0)/260;p=r<1?1-r:0}
   const pv=[g.cx+.26*g.s,g.Y(1.5)],rest=[pv[0]+.12*g.s,g.Y(.85)],SP=strikePt(A.line),e=p*p*(3-2*p);
   const end=[rest[0]+(SP[0]-rest[0])*e,rest[1]+(SP[1]-rest[1])*e];
-  if(A.phase==='wind'){const R=W*.22,gl=ctx.createRadialGradient(SP[0],SP[1],0,SP[0],SP[1],R);gl.addColorStop(0,`rgba(240,190,80,${.12+.3*p})`);gl.addColorStop(1,'rgba(240,190,80,0)');ctx.fillStyle=gl;ctx.fillRect(SP[0]-R,SP[1]-R,R*2,R*2);label(LN[A.line][0],SP[0],SP[1]-W*.15)}
+  if(A.phase==='wind'){const R=W*.24,gl=ctx.createRadialGradient(SP[0],SP[1],0,SP[0],SP[1],R);gl.addColorStop(0,`rgba(240,190,80,${.12+.32*p})`);gl.addColorStop(1,'rgba(240,190,80,0)');ctx.fillStyle=gl;ctx.fillRect(SP[0]-R,SP[1]-R,R*2,R*2)}
   const dx=end[0]-pv[0],dy=end[1]-pv[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,w0=.02*g.s,w1=.02*g.s+e*14;
   ctx.fillStyle='#7a5434';ctx.beginPath();ctx.moveTo(pv[0]+nx*w0,pv[1]+ny*w0);ctx.lineTo(end[0]+nx*w1,end[1]+ny*w1);ctx.lineTo(end[0]-nx*w1,end[1]-ny*w1);ctx.lineTo(pv[0]-nx*w0,pv[1]-ny*w0);ctx.fill();
   ctx.fillStyle='#3d2616';ctx.beginPath();ctx.arc(end[0],end[1],w1*1.15,0,7);ctx.fill();
+  if(A.phase==='wind')label(A.line==='h'?'Голова — клинок вверх':ATK[A.line],clamp(SP[0],100,W-100),SP[1]+(A.line==='h'?-W*.1:-W*.16));
+}
+function drawBlocks(){
+  for(const k of['l','r'])if(held[k]){const x=k==='l'?0:W,gl=ctx.createRadialGradient(x,H*.5,0,x,H*.5,W*.45);gl.addColorStop(0,'rgba(230,236,242,.35)');gl.addColorStop(1,'rgba(230,236,242,0)');ctx.fillStyle=gl;ctx.fillRect(k==='l'?0:W*.55,0,W*.45,H)}
 }
 function drawBlade(g,now){
-  const side=cfg.hand==='right'?1:-1,tt=(now-st.thrustT)/260,ft=(now-st.feintT)/260;let ext=0;
+  const side=cfg.hand==='right'?1:-1,tt=(now-st.thrustT)/260;let ext=0;
   if(tt>=0&&tt<1)ext=tt<.35?tt/.35:1-(tt-.35)/.65;
-  if(ft>=0&&ft<1)ext=Math.max(ext,(ft<.5?ft/.5:1-(ft-.5)/.5)*.45);
-  const B=[W/2+side*W*.07,H*.985-ext*H*.06],A=aimPt(g),k=.8+.2*ext,T=[B[0]+(A[0]-B[0])*k,B[1]+(A[1]-B[1])*k];
-  const ct=(now-st.cutT)/300;
-  if(ct>=0&&ct<1){const F=[g.tx+st.cutFrom[0]*.4*g.s,g.ty-st.cutFrom[1]*.4*g.s],Fb=[B[0]+(F[0]-B[0])*.8,B[1]+(F[1]-B[1])*.8];
-    ctx.fillStyle=`rgba(255,240,210,${.35*(1-ct)})`;ctx.beginPath();ctx.moveTo(B[0],B[1]);ctx.lineTo(Fb[0],Fb[1]);ctx.lineTo(T[0],T[1]);ctx.closePath();ctx.fill()}
-  const dx=T[0]-B[0],dy=T[1]-B[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  const B=[W/2+side*W*.07,H*.985-ext*H*.06],A=aimPt(g),k=.82+.18*ext,T=[B[0]+(A[0]-B[0])*k,B[1]+(A[1]-B[1])*k];
+  const dx=T[0]-B[0],dy=T[1]-B[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,bend=L*.08*side;
+  const C=[(B[0]+T[0])/2+nx*bend,(B[1]+T[1])/2+ny*bend];
+  const ct=(now-st.cutT)/320;
+  if(ct>=0&&ct<1){const F=[g.tx+st.cutFrom[0]*.4*g.s,g.ty-st.cutFrom[1]*.4*g.s],Fb=[B[0]+(F[0]-B[0])*.82,B[1]+(F[1]-B[1])*.82];
+    ctx.fillStyle=`rgba(255,240,210,${.38*(1-ct)})`;ctx.beginPath();ctx.moveTo(B[0],B[1]);ctx.quadraticCurveTo((Fb[0]+T[0])/2,(Fb[1]+T[1])/2-20,Fb[0],Fb[1]);ctx.lineTo(T[0],T[1]);ctx.closePath();ctx.fill()}
+  const N=18,P=[],Q=[];
+  for(let i=0;i<=N;i++){const t=i/N,u=1-t,x=u*u*B[0]+2*u*t*C[0]+t*t*T[0],y=u*u*B[1]+2*u*t*C[1]+t*t*T[1];
+    const tx=2*u*(C[0]-B[0])+2*t*(T[0]-C[0]),ty=2*u*(C[1]-B[1])+2*t*(T[1]-C[1]),tl=Math.hypot(tx,ty)||1,mx=-ty/tl,my=tx/tl;
+    let w=12*(1-t)+3*t;if(t>.82)w*=Math.max(.08,(1-t)/.18);
+    P.push([x+mx*w*.35,y+my*w*.35]);Q.push([x-mx*w*.65,y-my*w*.65])}
   const gr=ctx.createLinearGradient(B[0],B[1],T[0],T[1]);gr.addColorStop(0,'#7f8894');gr.addColorStop(.5,'#e8edf2');gr.addColorStop(1,'#a3acb6');
-  ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(B[0]+nx*10,B[1]+ny*10);ctx.lineTo(T[0]+nx*1.5,T[1]+ny*1.5);ctx.lineTo(T[0]-nx*1.5,T[1]-ny*1.5);ctx.lineTo(B[0]-nx*10,B[1]-ny*10);ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(B[0]+nx*2,B[1]+ny*2);ctx.lineTo(T[0],T[1]);ctx.stroke();
-  ctx.strokeStyle=st.line==='c'?'rgba(255,255,255,.55)':'#ffd27a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(A[0],A[1],9,0,7);ctx.stroke();
+  ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);for(const p of P)ctx.lineTo(p[0],p[1]);for(let i=Q.length-1;i>=0;i--)ctx.lineTo(Q[i][0],Q[i][1]);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);for(const p of P)ctx.lineTo(p[0],p[1]);ctx.stroke();
+  ctx.strokeStyle=st.high?'#ffd27a':'rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(A[0],A[1],9,0,7);ctx.stroke();
   ctx.beginPath();ctx.moveTo(A[0]-4,A[1]);ctx.lineTo(A[0]+4,A[1]);ctx.moveTo(A[0],A[1]-4);ctx.lineTo(A[0],A[1]+4);ctx.stroke();
-  const gw=W*.34,gh=H*.085;
-  ctx.strokeStyle='#4a4f57';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(B[0]-gw*1.05,B[1]-gh*.3);ctx.lineTo(B[0]+gw*.95,B[1]-gh*.22);ctx.stroke();
-  const cg=ctx.createRadialGradient(B[0]-gw*.3,B[1]-gh*.4,4,B[0],B[1],gw);cg.addColorStop(0,'#8e97a2');cg.addColorStop(.6,'#3c4149');cg.addColorStop(1,'#1b1e23');
-  ctx.fillStyle=cg;ctx.beginPath();ctx.ellipse(B[0],B[1]+gh*.55,gw,gh,0,0,7);ctx.fill();
-  ctx.strokeStyle='rgba(230,236,242,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(B[0],B[1]+gh*.55,gw,gh,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+  const gw=W*.18,gh=H*.05;
+  const cg=ctx.createRadialGradient(B[0]-gw*.3,B[1]-gh*.4,4,B[0],B[1],gw);cg.addColorStop(0,'#c9a65a');cg.addColorStop(.6,'#7a5c22');cg.addColorStop(1,'#3a2a0e');
+  ctx.fillStyle=cg;ctx.beginPath();ctx.ellipse(B[0],B[1]+gh*.4,gw,gh,0,0,7);ctx.fill();
+  ctx.lineCap='round';ctx.strokeStyle='#6d521e';ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(B[0]+side*gw*.85,B[1]+gh*.2);ctx.bezierCurveTo(B[0]+side*W*.36,B[1]-H*.03,B[0]+side*W*.4,B[1]+H*.07,B[0]+side*W*.2,H+30);ctx.stroke();
+  ctx.strokeStyle='rgba(255,232,170,.55)';ctx.lineWidth=3;ctx.stroke();
+  ctx.strokeStyle='rgba(255,232,170,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(B[0],B[1]+gh*.4,gw,gh,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
 }
 function draw(now){
   const g=geo();drawWorld(g);drawDummy(g);
   if(st.drill==='thrust')drawTargets(g,now);
   if(st.drill==='cut'&&st.cutDir)drawArrow(g,st.cutDir,now);
-  if(st.drill==='parry')drawAttack(g);
-  drawBlade(g,now);
+  if(st.drill==='defend')drawAttack(g);
+  drawBlocks();drawBlade(g,now);
   ctx.lineWidth=2;for(const p of parts){ctx.globalAlpha=Math.max(0,p.l);ctx.strokeStyle=p.c;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.02,p.y-p.vy*.02);ctx.stroke()}ctx.globalAlpha=1;
   const vg=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.35,W/2,H*.45,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(5,3,10,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   if(now<st.slowUntil){ctx.fillStyle='rgba(120,150,220,.12)';ctx.fillRect(0,0,W,H)}
@@ -376,9 +392,10 @@ function toast(t,c){tEl.textContent=t;tEl.className='toast '+c;void tEl.offsetWi
 function addLog(m){logs.unshift(m);if(logs.length>3)logs.pop()}
 function bar(id,v,thr,txt){$('b_'+id).style.width=Math.min(100,v/(thr*2)*100)+'%';$('n_'+id).textContent=txt}
 function hud(){
-  const L=LN[st.line];$('ln').textContent=L[0];$('ls').textContent=L[1];
-  const d=st.dist;$('dist').innerHTML=`Дистанция <b>${d.toFixed(1)} м</b> · ${d<=REACH+.05?'достаёшь уколом':d-LUNGE<=REACH+.05?'нужен выпад':'далеко'}`;
-  const s=st.sc;$('score').textContent=st.drill==='thrust'?`Попаданий ${s.hit} · мимо ${s.miss}`:st.drill==='cut'?`Порезов ${s.cut} · мимо ${s.miss}`:`Парады ${s.parry+s.perfect} (идеальных ${s.perfect}) · рипосты ${s.rip} · пропущено ${s.taken}`;
+  const bl=held.l&&held.r?'блоки с двух сторон':held.l?'блок слева':held.r?'блок справа':'';
+  $('ln').textContent=st.high?'Квинта':'En garde';$('ls').textContent=st.high?'голова закрыта'+(bl?' · '+bl:''):(bl||'блоки — кнопками');
+  const d=st.dist;$('dist').innerHTML=`Дистанция <b>${d.toFixed(1)} м</b> · ${d<=REACH+.05?'достаёшь':d-LUNGE<=REACH+.05?'нужен выпад':'далеко'}`;
+  const s=st.sc;$('score').textContent=st.drill==='cut'?`Ударов ${s.cut} · мимо ${s.miss}`:st.drill==='thrust'?`Уколов ${s.hit} · мимо ${s.miss}`:`Блоков ${s.block+s.perfect} (идеальных ${s.perfect}) · ответов ${s.rip} · пропущено ${s.taken}`;
   if(!cfg.debug)return;
   bar('a',peakA,cfg.thr,peakA.toFixed(1)+' м/с²');bar('w',peakW,cfg.cutThr,Math.round(peakW)+'°/с');
   const a=angles();$('ang').textContent=`Курс ${a.y.toFixed(0)}° · наклон ${a.p.toFixed(0)}° · ${gotOri?'гироскоп':'без гироскопа'}${gotMot?', акселерометр':''} · гашение ${cfg.sup&&cfg.supMs>0?cfg.supMs+' мс':'выкл'}`;
@@ -391,7 +408,7 @@ function frame(now){
   const dt=Math.min(.05,(now-prev)/1000);prev=now;
   gt+=dt*1000*(now<st.slowUntil?.3:1);
   const sm=Math.min(1,dt*28);aimS.x+=(clamp(aim.x,-1.4,1.4)-aimS.x)*sm;aimS.y+=(clamp(aim.y,-1.4,1.4)-aimS.y)*sm;
-  const ln=lineOf(aimS);if(ln!==st.line){st.line=ln;st.lineGt=gt}
+  const hi=aimS.y>cfg.high;if(hi!==st.high){st.high=hi;if(hi)st.highGt=gt}
   const lt=now-st.lungeT,lo=lt<700?LUNGE*Math.sin(lt/700*Math.PI):0;st.distV+=(st.dist-lo-st.distV)*Math.min(1,dt*14);
   const vt=now-st.volteT;st.camX=vt<500?-st.volteDir*W*.2*Math.sin(vt/500*Math.PI):0;
   if(calT&&now>=calT){calT=0;$('cd').hidden=true;if(Rcur){R0=Rcur;hist.length=0;aim.x=aim.y=0}toast('En garde','');addLog('Стойка зафиксирована')}
@@ -406,13 +423,14 @@ function frame(now){
 const markTouch=()=>{if(cfg.sup&&cfg.supMs>0)supUntil=Math.max(supUntil,performance.now()+cfg.supMs)};
 document.addEventListener('pointerdown',markTouch,true);document.addEventListener('pointerup',markTouch,true);
 const tz=$('thumb'),ptr=new Map();let lastTap=0;
+function setBlock(k,on){held[k]=on;if(on)pressGt[k]=gt;tz.querySelector(`.rb[data-k=${k}]`).classList.toggle('on',on)}
 tz.addEventListener('pointerdown',e=>{e.preventDefault();try{tz.setPointerCapture(e.pointerId)}catch(_){}
   const b=e.target.closest('.rb');
-  if(b){held[b.dataset.k]=true;b.classList.add('on');ptr.set(e.pointerId,{b});if(b.dataset.k==='dagger')addLog('Кинжал поднят')}
+  if(b){setBlock(b.dataset.k,true);ptr.set(e.pointerId,{b});}
   else ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now()});
 });
 function endP(e){const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerId);
-  if(p.b){held[p.b.dataset.k]=false;p.b.classList.remove('on');return}
+  if(p.b){setBlock(p.b.dataset.k,false);return}
   if(e.type==='pointercancel'||!started)return;
   const dx=e.clientX-p.x,dy=e.clientY-p.y,now=performance.now();
   if(Math.abs(dy)>30&&Math.abs(dy)>Math.abs(dx))step(dy<0?-1:1);
@@ -422,14 +440,16 @@ function endP(e){const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerI
 tz.addEventListener('pointerup',endP);tz.addEventListener('pointercancel',endP);
 tz.addEventListener('contextmenu',e=>e.preventDefault());
 
-/* ---------- запасной ввод без датчиков: мышь/палец и клавиши ---------- */
+/* ---------- запасной ввод без датчиков ---------- */
 cv.addEventListener('pointermove',e=>{if(gotOri)return;const g=geo();aim.x=(e.clientX-g.tx)/(.4*g.s);aim.y=-(e.clientY-g.ty)/(.4*g.s);track(performance.now(),{y:aim.x*cfg.range,p:aim.y*cfg.range})});
 cv.addEventListener('pointerdown',e=>{if(gotOri||!started)return;const g=geo();aim.x=aimS.x=(e.clientX-g.tx)/(.4*g.s);aim.y=aimS.y=-(e.clientY-g.ty)/(.4*g.s);doThrust(performance.now(),'клик')});
 addEventListener('keydown',e=>{if(e.repeat||!started)return;const k=e.key.toLowerCase();
-  if(k===' '){e.preventDefault();doThrust(performance.now(),'пробел')}else if(k==='w')step(-1);else if(k==='s')step(1);else if(k==='a')volte(-1);else if(k==='d')volte(1);else if(k==='l')lunge();else if(k==='q')held.dagger=true;else if(k==='e')held.feint=true});
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='q')held.dagger=false;if(k==='e')held.feint=false});
+  if(k===' '){e.preventDefault();doThrust(performance.now(),'пробел')}else if(k==='w')step(-1);else if(k==='s')step(1);else if(k==='a')volte(-1);else if(k==='d')volte(1);else if(k==='l')lunge();else if(k==='q')setBlock('l',true);else if(k==='e')setBlock('r',true)});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='q')setBlock('l',false);if(k==='e')setBlock('r',false)});
 
 /* ---------- старт и стойка ---------- */
+let taskTO=0;
+function showTask(){const t=$('task');t.textContent=TASK[st.drill];t.classList.remove('off');clearTimeout(taskTO);taskTO=setTimeout(()=>t.classList.add('off'),6000)}
 function calibrate(){initAudio();calT=performance.now()+1000;$('cd').hidden=false}
 $('go').addEventListener('click',async()=>{
   initAudio();
@@ -452,15 +472,16 @@ document.querySelectorAll('.top .seg button').forEach(b=>b.addEventListener('cli
 /* ---------- настройки ---------- */
 const SET=[
   {k:'hand',t:'Рука',type:'seg',opts:[['right','Правая'],['left','Левая']]},
-  {k:'range',t:'Угол наведения',type:'r',min:12,max:45,step:1,u:'°',n:'Насколько повернуть телефон, чтобы кончик дошёл до края корпуса. Меньше — чувствительнее.'},
-  {k:'thr',t:'Порог укола',type:'r',min:3,max:30,step:.5,u:' м/с²',n:'Сила толчка от себя. Белая черта на шкале «Укол» — текущий порог.'},
+  {k:'range',t:'Угол наведения',type:'r',min:12,max:45,step:1,u:'°',n:'Насколько повернуть телефон, чтобы острие дошло до края корпуса. Меньше — чувствительнее.'},
+  {k:'cutThr',t:'Порог скорости удара',type:'r',min:120,max:1200,step:10,u:'°/с',n:'Белая черта на шкале «Рубка» — текущий порог.'},
+  {k:'cutAmp',t:'Мин. размах удара',type:'r',min:6,max:50,step:1,u:'°'},
+  {k:'cutTol',t:'Допуск направления удара',type:'r',min:15,max:60,step:1,u:'°',n:'Насколько взмах может отклоняться от стрелки.'},
+  {k:'thr',t:'Порог укола',type:'r',min:3,max:30,step:.5,u:' м/с²'},
   {k:'zDom',t:'Укол только вдоль оси телефона',type:'c',n:'Толчки вбок и вверх не считаются уколом.'},
-  {k:'cuts',t:'Порезы',type:'c',n:'Выключи, если быстрые смены линии засчитываются как порез.'},
-  {k:'cutThr',t:'Порог скорости пореза',type:'r',min:120,max:1200,step:10,u:'°/с'},
-  {k:'cutAmp',t:'Мин. размах пореза',type:'r',min:6,max:50,step:1,u:'°'},
+  {k:'high',t:'Высота квинты',type:'r',min:.3,max:1,step:.05,u:'',n:'Насколько высоко поднять клинок, чтобы закрыть голову.'},
   {k:'sup',t:'Гасить толчки от касаний',type:'c',n:'После касания экрана толчки на время не считаются уколом. Погашенные толчки видны в журнале.'},
   {k:'supMs',t:'Окно гашения',type:'r',min:0,max:400,step:10,u:' мс',n:'0 — фактически выключено.'},
-  {k:'perf',t:'Окно идеальной парады',type:'r',min:60,max:500,step:10,u:' мс',n:'Насколько поздно можно войти в линию, чтобы парада стала идеальной.'},
+  {k:'perf',t:'Окно идеального блока',type:'r',min:60,max:500,step:10,u:' мс',n:'Насколько поздно можно нажать блок или поднять клинок, чтобы блок стал идеальным.'},
   {k:'sound',t:'Звук',type:'c'},
   {k:'debug',t:'Отладка: шкалы и журнал',type:'c'}
 ];
@@ -470,7 +491,7 @@ $('setBody').innerHTML=SET.map(o=>{
   if(o.type==='c')return`<div class="row"><label for="s_${o.k}">${o.t}</label><input type="checkbox" id="s_${o.k}" data-k="${o.k}">${note}</div>`;
   return`<div class="row"><span>${o.t}</span><div class="seg">${o.opts.map(([v,t])=>`<button data-seg="${o.k}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
 }).join('');
-const fmt=v=>Number.isInteger(v)?v:(+v).toFixed(1);
+const fmt=v=>Number.isInteger(v)?v:(+v).toFixed(v<1?2:1);
 function applyCfg(){
   save();
   for(const o of SET){
@@ -478,7 +499,7 @@ function applyCfg(){
     else if(o.type==='c')$('s_'+o.k).checked=!!cfg[o.k];
     else document.querySelectorAll(`[data-seg="${o.k}"]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg[o.k]));
   }
-  $('s_supMs').disabled=!cfg.sup;$('s_cutThr').disabled=!cfg.cuts;$('s_cutAmp').disabled=!cfg.cuts;
+  $('s_supMs').disabled=!cfg.sup;
   tz.className='thumb '+(cfg.hand==='right'?'r':'l');$('dbg').hidden=!cfg.debug;
 }
 $('setBody').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;cfg[k]=el.type==='checkbox'?el.checked:+el.value;applyCfg()});
@@ -489,8 +510,7 @@ $('rset').addEventListener('click',()=>{cfg={...DEF};applyCfg()});
 $('rscore').addEventListener('click',()=>{for(const k in st.sc)st.sc[k]=0;addLog('Счёт сброшен')});
 
 addEventListener('resize',resize);
-let taskTO=0;function showTask(){const t=$('task');t.textContent=TASK[st.drill];t.classList.remove('off');clearTimeout(taskTO);taskTO=setTimeout(()=>t.classList.add('off'),6000)}
-resize();applyCfg();$('task').textContent=TASK.thrust;requestAnimationFrame(frame);
+resize();applyCfg();$('task').textContent=TASK.cut;requestAnimationFrame(frame);
 }
 </script>
 </body>
