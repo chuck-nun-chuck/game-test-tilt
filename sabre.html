@@ -7,16 +7,18 @@
 <title>Сабля — прототип</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
 /* VOICE: дуэль на рассвете; холодная сталь, латунь, камень
-   IDEA: телефон — эфес сабли, изогнутый клинок выходит из его спины
-   PICTURE: вид от первого лица: двор с арками, манекен, твоя сабля с дужкой гарды
+   IDEA: телефон — эфес сабли; сабля — тяжёлый предмет, который ходит между якорными позами
+   PICTURE: вид от первого лица: двор с арками, манекен, объёмная сабля с латунной дужкой
    COLOUR and TYPE: рассветное небо, тёмный камень, латунь #e0b04a; Alegreya SC + Alegreya Sans
-   LAYOUT: сцена на весь экран, сверху режимы, слева HUD и отладка, внизу зона большого пальца с блоками */
+   LAYOUT: сцена на весь экран (2D-мир, 3D-сабля, слой эффектов), сверху режимы, слева HUD, внизу блоки */
 :root{--ui:rgba(14,12,20,.62);--ink:#f3ece2;--mut:#bdb1a3;--brass:#e0b04a;--red:#ff7a66;--line:rgba(255,255,255,.15)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#18203a;color:var(--ink);font:16px/1.4 'Alegreya Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#g,#fx{pointer-events:none}
 button{font:500 15px 'Alegreya Sans',system-ui,sans-serif;color:var(--ink);cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;display:flex;gap:8px;align-items:center;z-index:2}
@@ -44,10 +46,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 .toast.on{animation:pop .9s ease-out forwards}
 .toast.good{color:var(--brass)}.toast.bad{color:var(--red)}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-40%) scale(.9)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%)}}
-.thumb{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(52vw,240px);height:min(34vh,230px);border-radius:28px;background:rgba(14,12,20,.4);border:1.5px dashed rgba(255,255,255,.25);touch-action:none;z-index:2}
+.thumb{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(52vw,240px);height:min(30vh,210px);border-radius:28px;background:rgba(14,12,20,.28);border:1.5px dashed rgba(255,255,255,.25);touch-action:none;z-index:2}
 .thumb.r{right:12px}.thumb.l{left:12px}
-.thumb .hint{position:absolute;top:10px;left:14px;right:14px;font-size:13px;color:var(--mut);line-height:1.3;pointer-events:none;white-space:pre-line}
-.rb{position:absolute;bottom:12px;width:calc(50% - 15px);height:82px;border-radius:22px;border:2px solid rgba(255,255,255,.3);background:rgba(30,26,36,.85);display:grid;place-items:center;touch-action:none;font-weight:700;font-size:16px}
+.thumb .hint{position:absolute;top:10px;left:14px;right:14px;font-size:13px;color:var(--mut);line-height:1.3;pointer-events:none;white-space:pre-line;text-shadow:0 1px 4px #000}
+.rb{position:absolute;bottom:12px;width:calc(50% - 15px);height:82px;border-radius:22px;border:2px solid rgba(255,255,255,.3);background:rgba(30,26,36,.8);display:grid;place-items:center;touch-action:none;font-weight:700;font-size:16px}
 .rb[data-k=l]{left:10px}.rb[data-k=r]{right:10px}
 .rb.on{background:var(--brass);color:#1d1408;border-color:var(--brass)}
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 20px);background:rgba(12,10,18,.84);backdrop-filter:blur(4px);z-index:5;overflow:auto;touch-action:pan-y}
@@ -58,6 +60,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 .card ul{padding-left:20px;margin:0 0 12px}
 .card small{display:block;color:var(--mut);font-size:14px;margin-bottom:18px}
 .big{background:var(--brass);color:#1d1408;border:0;border-radius:14px;font-weight:700;font-size:18px;min-height:54px;padding:0 28px;box-shadow:0 4px 0 #9c731f}
+.big:disabled{opacity:.5}
 .big:active{transform:translateY(2px);box-shadow:0 2px 0 #9c731f}
 .cd{position:fixed;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;z-index:6;text-shadow:0 2px 14px #000c}
 .cd b{display:block;font:700 56px/1 'Alegreya SC',serif;color:var(--brass)}
@@ -79,6 +82,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 </head>
 <body>
 <canvas id="c"></canvas>
+<canvas id="g"></canvas>
+<canvas id="fx"></canvas>
 
 <div class="top">
   <div class="seg" role="group" aria-label="Упражнение">
@@ -98,7 +103,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
   <div class="task" id="task"></div>
   <div class="dbg" id="dbg">
     <div class="meter"><span>Укол</span><div class="bar"><i id="b_a"></i><s></s></div><span class="num" id="n_a">0</span></div>
-    <div class="meter"><span>Рубка</span><div class="bar"><i id="b_w"></i><s></s></div><span class="num" id="n_w">0</span></div>
+    <div class="meter"><span>Взмах</span><div class="bar"><i id="b_w"></i><s></s></div><span class="num" id="n_w">0</span></div>
     <div class="ang" id="ang"></div>
     <div class="log" id="log"></div>
   </div>
@@ -118,15 +123,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 <div class="ov" id="start">
   <div class="card">
     <h1>Сабля: прототип управления</h1>
-    <p>Держи телефон одной рукой вертикально, экраном к себе. Телефон — это эфес, клинок выходит из его спины: куда смотрит спина телефона, туда идёт острие.</p>
+    <p>Держи телефон одной рукой вертикально, экраном к себе. Телефон — это эфес: в стойке острие смотрит туда, куда смотрит спина телефона.</p>
     <ul>
-      <li>Резкий взмах кистью — рубящий удар в ту сторону, куда махнул.</li>
+      <li>Резкий прямой взмах кистью — удар. Сабля сама проводит его по траектории: замах, удар, проводка, возврат. Пока удар идёт, его не прервать.</li>
+      <li>Быстрый взмах — сильный удар: шире замах, дольше возврат.</li>
       <li>Толчок телефона от себя — укол.</li>
-      <li>«← Блок» и «Блок →» держи, когда удар идёт слева или справа. Удар в голову закрывай, подняв клинок вверх — это квинта.</li>
+      <li>«← Блок» и «Блок →» уводят саблю в защиту. У сабли есть вес: блок встаёт не мгновенно, нажимай заранее. Удар в голову закрывай, подняв клинок вверх.</li>
       <li>Свайп вверх или вниз — шаг, вбок — вольт, двойной тап — выпад.</li>
     </ul>
-    <small>Включи блокировку поворота экрана. Пороги и гашение толчков от касаний — в настройках справа вверху.</small>
-    <button class="big" id="go">Встать в стойку</button>
+    <small>Включи блокировку поворота экрана. Вес сабли, пороги и гашение толчков — в настройках справа вверху.</small>
+    <button class="big" id="go" disabled>Загружаю 3D…</button>
   </div>
 </div>
 
@@ -137,33 +143,51 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 </div>
 
 <script>
-{
-const $=id=>document.getElementById(id);
-const cv=$('c'),ctx=cv.getContext('2d');
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const DEF={hand:'right',range:25,thr:10,zDom:true,cutThr:380,cutAmp:18,cutTol:35,high:.55,sup:true,supMs:100,perf:220,sound:true,debug:true};
-let cfg={...DEF};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('sabre-proto-1')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('sabre-proto-1',JSON.stringify(cfg))}catch(e){}};
+setTimeout(()=>{if(!window.__sabreReady){const b=document.getElementById('go');b.textContent='3D не загрузилось — проверь интернет';}},10000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-const CUTS={d:{a:Math.PI/2,n:'Голова'},r:{a:0,n:'Бок'},l:{a:Math.PI,n:'Бок'},dr:{a:Math.PI/4,n:'Плечо'},dl:{a:Math.PI*3/4,n:'Плечо'}};
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d'),fxc=$('fx'),fx=fxc.getContext('2d');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const D=Math.PI/180;
+const DEF={hand:'right',mass:.9,range:25,thr:10,zDom:true,cutThr:380,cutAmp:18,straight:.75,cutTol:35,high:.55,sup:true,supMs:100,perf:220,sound:true,debug:true};
+let cfg={...DEF};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('sabre-proto-2')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('sabre-proto-2',JSON.stringify(cfg))}catch(e){}};
+const wf=()=>cfg.mass/.9;
+
+/* ---------- удары: якорные траектории ----------
+   поза: [x,y,z (м, в системе камеры), курс (°, вправо +), тангаж (°, вверх +), крен (°)]
+   hilt — эфес в момент удара (клинок направлен в зону), ch — поза замаха, fo — поза проводки */
+const CUTS={
+  d: {a:Math.PI/2,  n:'Голова',z:[0,1.74],hilt:[.05,-.1,-.66], roll:-90, ch:[.07,-.04,-.44,-5,80,-90],     fo:[.06,-.21,-.5,0,-42,-90]},
+  r: {a:0,          n:'Бок',   z:[0,1.30],hilt:[.06,-.13,-.66],roll:0,   ch:[0,-.14,-.45,-75,10,0],      fo:[.14,-.16,-.48,70,-6,0]},
+  l: {a:Math.PI,    n:'Бок',   z:[0,1.30],hilt:[.06,-.13,-.66],roll:-180,ch:[.08,-.06,-.45,25,60,-180],  fo:[0,-.18,-.48,-70,-8,-180]},
+  dr:{a:Math.PI/4,  n:'Плечо', z:[0,1.48],hilt:[.05,-.11,-.66],roll:-45, ch:[.02,-.06,-.45,-45,55,-45],  fo:[.14,-.2,-.48,40,-35,-45]},
+  dl:{a:Math.PI*3/4,n:'Плечо', z:[0,1.48],hilt:[.07,-.11,-.66],roll:-135,ch:[.08,-.04,-.45,20,70,-135],  fo:[0,-.2,-.48,-45,-35,-135]}
+};
 const CUTKEYS=Object.keys(CUTS),ARW8=['→','↘','↓','↙','←','↖','↑','↗'];
+const GUARD_POS=[.06,-.2,-.42];
+const ANCH={block_r:[.1,-.14,-.55,-8,50,0],block_l:[-.02,-.14,-.55,-18,50,-180],quinte:[.07,.06,-.55,-76,10,90]};
+const MODE_N={guard:['En garde','стойка'],block_l:['Кварта','блок слева'],block_r:['Терция','блок справа'],quinte:['Квинта','голова закрыта']};
 const TGT={c:[0,.05],l:[-.12,.12],r:[.12,.12],b:[0,-.16]};
 const ATK={l:'Слева',r:'Справа',h:'Голова'};
-const TASK={cut:'Руби по стрелке: резкий взмах кистью в её сторону.',thrust:'Целься в горящую мишень и толкни телефон от себя.',defend:'Удар слева или справа — держи нужный блок. В голову — подними клинок. Поздно, но вовремя — идеально, затем ответный удар.'};
-const REACH=1.9,LUNGE=.85;
+const TASK={cut:'Руби по стрелке: резкий прямой взмах кистью в её сторону.',thrust:'Целься в горящую мишень и толкни телефон от себя.',defend:'Нажимай блок заранее — сабле нужно время, чтобы встать в защиту. В голову — подними клинок.'};
+const REACH=2.0,LUNGE=.85;
 let W=0,H=0,dpr=1,gt=0,started=false,calT=0;
 const st={drill:'cut',dist:2.0,distV:2.0,lungeT:-1e9,volteT:-1e9,volteDir:0,camX:0,
-  sc:{cut:0,hit:0,miss:0,block:0,perfect:0,rip:0,dodge:0,taken:0},
+  sc:{cut:0,strong:0,hit:0,miss:0,block:0,perfect:0,late:0,rip:0,dodge:0,taken:0},
   target:null,cutDir:null,nextAt:0,atk:{phase:'rest',line:'l',t0:-1e9,at:800},
-  riposteUntil:-1,slowUntil:0,thrustT:-1e9,cutT:-1e9,cutFrom:[0,0],flashT:-1e9,high:false,highGt:0};
+  riposteUntil:-1,slowUntil:0,flashT:-1e9,high:false,highGt:0};
 const aim={x:0,y:0},aimS={x:0,y:0},held={l:false,r:false},pressGt={l:0,r:0};
-let supUntil=0,thrustBlock=0,cutBlock=0,R0=null,Rcur=null,gotOri=false,gotMot=false,gL=null;
-let peakA=0,peakW=0;
-const hist=[],logs=[],parts=[];
+let supUntil=0,thrustBlock=0,cutBlock=0,R0=null,Rcur=null,gotOri=false,gotMot=false,gL=null,peakA=0,peakW=0;
+const hist=[],logs=[],parts=[],trail=[];
+const sab={x:[...GUARD_POS,0,0,-25],v:[0,0,0,0,0,0],mode:'guard',act:null,modeGt:0};
 
 /* ---------- ориентация через матрицу поворота ---------- */
-const D=Math.PI/180;
 function mul(A,B){const C=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)C[i*3+j]=A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j];return C}
 function rotM(a,b,g){a*=D;b*=D;g*=D;const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
   return mul(mul([cA,-sA,0,sA,cA,0,0,0,1],[1,0,0,0,cB,-sB,0,sB,cB]),[cG,0,sG,0,1,0,-sG,0,cG])}
@@ -182,16 +206,25 @@ function onOri(e){
   const a=angles();aim.x=a.y/cfg.range;aim.y=a.p/cfg.range;
   track(performance.now(),a);
 }
+function at(t){for(let i=hist.length-1;i>=0;i--)if(hist[i].t<=t)return hist[i];return hist[0]}
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+/* распознавание взмаха: скорость + размах + прямота + направление → команда */
 function track(now,a){
   hist.push({t:now,y:a.y,p:a.p});while(hist.length&&hist[0].t<now-400)hist.shift();
   const s1=at(now-50),s2=at(now-150);if(!s1||!s2)return;
   const dt=(now-s1.t)/1000;if(dt<.02)return;
   const sp=Math.hypot(a.y-s1.y,a.p-s1.p)/dt;if(sp>peakW)peakW=sp;
-  if(!started||now<cutBlock)return;
-  const sw=[a.y-s2.y,a.p-s2.p],amp=Math.hypot(sw[0],sw[1]);
-  if(sp>cfg.cutThr&&amp>cfg.cutAmp)doCut(now,sw,sp,amp);
+  if(!started||now<cutBlock||sp<=cfg.cutThr)return;
+  if(sab.act||(sab.mode!=='guard'&&sab.mode!=='quinte'))return;
+  const sw=[a.y-s2.y,a.p-s2.p],amp=Math.hypot(sw[0],sw[1]);if(amp<cfg.cutAmp)return;
+  let len=0,pr=null;for(const h of hist){if(h.t<s2.t)continue;if(pr)len+=Math.hypot(h.y-pr.y,h.p-pr.p);pr=h}
+  const str=len>0?amp/len:0,ang=Math.atan2(-sw[1],sw[0]),arw=ARW8[((Math.round(ang/(Math.PI/4))%8)+8)%8];
+  const info=`${Math.round(sp)}°/с, ${Math.round(amp)}°, прямота ${str.toFixed(2)}`;
+  if(str<cfg.straight){cutBlock=now+250;addLog(`Взмах ${arw} не принят: кривой (${info})`);return}
+  let best=null,bd=9;for(const k of CUTKEYS){const d=Math.abs(wrapA(ang-CUTS[k].a));if(d<bd){bd=d;best=k}}
+  if(bd>cfg.cutTol*D){cutBlock=now+250;addLog(`Взмах ${arw} не принят: нет такого удара (${info})`);return}
+  startCut(best,sp>=cfg.cutThr*1.7,info);
 }
-function at(t){for(let i=hist.length-1;i>=0;i--)if(hist[i].t<=t)return hist[i];return hist[0]}
 
 /* ---------- ускорение: укол ---------- */
 function onMot(e){
@@ -204,80 +237,172 @@ function onMot(e){
   if(az>peakA)peakA=az;
   if(!started||az<=cfg.thr||(cfg.zDom&&az<=1.3*axy)||now<=thrustBlock)return;
   if(cfg.sup&&now<supUntil){thrustBlock=now+300;addLog(`Толчок ${az.toFixed(1)} м/с² погашен касанием`);return}
-  doThrust(now,az.toFixed(1)+' м/с²');
+  startThrust(az.toFixed(1)+' м/с²');
 }
 
-/* ---------- геометрия ---------- */
+/* ---------- геометрия 2D-мира (совпадает с 3D-камерой) ---------- */
 function geo(){
   const f=H*.95,hz=H*.47,s=f/st.distV,cx=W/2+st.camX,Y=h=>hz+(1.6-h)*s;
   return{f,s,cx,hz,Y,tx:cx,ty:Y(1.27)};
 }
 const aimPt=g=>[g.tx+aimS.x*.4*g.s,g.ty-aimS.y*.4*g.s];
 function targetPt(g,k){const t=TGT[k];return[g.tx+t[0]*g.s,g.ty-t[1]*g.s,.075*g.s]}
-function cutPt(g,k){return k==='d'?[g.tx,g.Y(1.74)]:k.length===2?[g.tx,g.Y(1.45)]:[g.tx,g.ty]}
-function strikePt(l){return l==='h'?[W/2,H*.25]:[l==='l'?W*.2:W*.8,H*.5]}
+function cutPt(g,k){return[g.tx,g.Y(CUTS[k].z[1])]}
 function inTorso(g,p){const dx=(p[0]-g.tx)/(.24*g.s),dy=(p[1]-g.Y(1.4))/(.5*g.s);return dx*dx+dy*dy<=1}
 const reachDist=()=>st.dist-(performance.now()-st.lungeT<700?LUNGE:0);
-const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+/* направление из точки эфеса на точку мира (X, высота h) */
+function dirTo(pos,X,h){const g=geo(),Xc=X+st.camX*st.distV/g.f,dx=Xc-pos[0],dy=(h-1.6)-pos[1],dz=-st.distV-pos[2];
+  return[Math.atan2(dx,-dz)/D,Math.atan2(dy,Math.hypot(dx,dz))/D]}
+function guardPose(now){
+  const p=GUARD_POS,d=dirTo(p,aimS.x*.4,1.27+aimS.y*.4),b=Math.sin(now/900)*.4;
+  return[p[0],p[1]+Math.sin(now/1300)*.003,p[2],d[0]+b*.5,d[1]+b,-25];
+}
+function impactPose(k){const c=CUTS[k],d=dirTo(c.hilt,c.z[0],c.z[1]);return[...c.hilt,d[0],d[1],c.roll]}
+const widen=(im,p,m)=>im.map((v,i)=>i===5?p[5]:v+(p[i]-v)*m);
 
-/* ---------- действия ---------- */
-function riposte(p,v){st.riposteUntil=-1;st.sc.rip++;hitFx(p);toast('Ответ!','good');addLog(`Ответный удар (${v})`)}
-function doThrust(now,v){
-  thrustBlock=now+420;cutBlock=Math.max(cutBlock,now+250);
-  st.thrustT=now;snd('whoosh');
-  const g=geo(),p=aimPt(g);
-  if(gt<st.riposteUntil&&inTorso(g,p)){riposte(p,'укол '+v);return}
-  const de=reachDist();
-  if(st.drill==='thrust'){
-    if(de>REACH+.05){toast('Не достал','bad');addLog(`Укол ${v}: далеко, ${de.toFixed(1)} м`);return}
-    const t=st.target&&targetPt(g,st.target);
-    if(t&&Math.hypot(p[0]-t[0],p[1]-t[1])<t[2]*1.35){st.sc.hit++;hitFx(p);toast('Укол!','good');addLog(`Укол ${v}: в цель`);st.target=null;st.nextAt=gt+450}
-    else{st.sc.miss++;toast('Мимо','bad');addLog(`Укол ${v}: мимо`)}
-  }else if(de<=REACH+.05&&inTorso(g,p)){hitFx(p);addLog(`Укол ${v}: в корпус`)}
-  else addLog(`Укол ${v}`);
+/* ---------- команды сабли ---------- */
+function startCut(k,strong,info){
+  const now=performance.now();cutBlock=now+300;thrustBlock=Math.max(thrustBlock,now+300);
+  const im=impactPose(k),c=CUTS[k],ch=widen(im,c.ch,strong?1.2:1),fo=widen(im,c.fo,strong?1.25:1);
+  const T=strong?{ch:90,st:120,fo:180,re:450}:{ch:70,st:130,fo:120,re:320};
+  const iT=T.ch+T.st,fT=iT+T.fo;
+  sab.act={type:'cut',k,strong,t0:gt,keys:[[T.ch,ch],[iT,im],[fT,fo]],impactT:iT,recT:fT,end:fT+T.re*wf(),hit:false,rip:gt<st.riposteUntil};
+  snd('whoosh',strong?1.5:1.15);
+  addLog(`Удар ${ARW8[((Math.round(c.a/(Math.PI/4))%8)+8)%8]} ${strong?'сильный':'лёгкий'} (${info})`);
 }
-function doCut(now,sw,sp,amp){
-  cutBlock=now+450;thrustBlock=Math.max(thrustBlock,now+250);
-  st.cutT=now;st.cutFrom=[aimS.x-sw[0]/cfg.range,aimS.y-sw[1]/cfg.range];snd('whoosh',1.3);
-  const ang=Math.atan2(-sw[1],sw[0]),arw=ARW8[((Math.round(ang/(Math.PI/4))%8)+8)%8];
-  const txt=`Удар ${arw} ${Math.round(sp)}°/с, ${Math.round(amp)}°`;
+function startThrust(v){
+  const now=performance.now();
+  if(sab.act||sab.mode!=='guard'){addLog(`Толчок ${v}: сабля занята`);thrustBlock=now+300;return}
+  thrustBlock=now+500;cutBlock=Math.max(cutBlock,now+350);
+  const g0=guardPose(now),d=dirTo(GUARD_POS,aimS.x*.4,1.27+aimS.y*.4),r=d[0]*D,p=d[1]*D;
+  const ext=[GUARD_POS[0]+Math.sin(r)*.3,GUARD_POS[1]+Math.sin(p)*.3+.03,GUARD_POS[2]-Math.cos(r)*.3,d[0],d[1],-90];
+  sab.act={type:'thrust',t0:gt,keys:[[30,g0],[100,ext],[170,ext]],impactT:100,recT:170,end:170+260*wf(),hit:false,rip:gt<st.riposteUntil,v};
+  snd('whoosh');
+}
+const ease=[u=>u*u*(3-2*u),u=>Math.pow(u,1.7),u=>1-Math.pow(1-u,2)];
+function actTarget(A,tt,now){
+  const ks=A.keys;if(tt<=ks[0][0])return ks[0][1];
+  for(let i=0;i<ks.length-1;i++)if(tt<=ks[i+1][0]){const u=(tt-ks[i][0])/(ks[i+1][0]-ks[i][0]),e=ease[Math.min(i+1,2)](u);return ks[i][1].map((v,j)=>v+(ks[i+1][1][j]-v)*e)}
+  return guardPose(now);
+}
+function onImpact(A){
   const g=geo();
-  if(gt<st.riposteUntil&&reachDist()<=REACH+.2){riposte([g.tx,g.Y(1.45)],txt);return}
-  if(st.drill!=='cut'){addLog(txt);return}
-  if(reachDist()>REACH+.2){toast('Не достал','bad');addLog(txt+': далеко');return}
-  const c=st.cutDir&&CUTS[st.cutDir];
-  if(c&&Math.abs(wrapA(ang-c.a))<=cfg.cutTol*D){st.sc.cut++;hitFx(cutPt(g,st.cutDir));toast('Удар!','good');addLog(txt+': верно');st.cutDir=null;st.nextAt=gt+450}
-  else{st.sc.miss++;toast('Не туда','bad');addLog(txt+(c?`: нужно ${ARW8[Math.round(c.a/(Math.PI/4))]}`:''))}
+  if(A.type==='cut'){
+    const p=cutPt(g,A.k),inR=reachDist()<=REACH+.2;
+    if(A.rip&&inR){riposte(p);return}
+    if(!inR){if(st.drill==='cut'){st.sc.miss++;toast('Не достал','bad')}addLog('Удар не достал: подойди или сделай выпад');return}
+    if(st.drill==='cut'){
+      if(A.k===st.cutDir){st.sc.cut++;if(A.strong)st.sc.strong++;hitFx(p,A.strong);toast(A.strong?'Сильный удар!':'Удар!','good');st.cutDir=null;st.nextAt=gt+500}
+      else{st.sc.miss++;toast('Не туда','bad')}
+    }else hitFx(p,A.strong);
+  }else{
+    const p=aimPt(g);
+    if(A.rip&&inTorso(g,p)){riposte(p);return}
+    const de=reachDist();
+    if(st.drill==='thrust'){
+      if(de>REACH+.05){toast('Не достал','bad');addLog(`Укол ${A.v}: далеко, ${de.toFixed(1)} м`);return}
+      const t=st.target&&targetPt(g,st.target);
+      if(t&&Math.hypot(p[0]-t[0],p[1]-t[1])<t[2]*1.35){st.sc.hit++;hitFx(p);toast('Укол!','good');addLog(`Укол ${A.v}: в цель`);st.target=null;st.nextAt=gt+450}
+      else{st.sc.miss++;toast('Мимо','bad');addLog(`Укол ${A.v}: мимо`)}
+    }else if(de<=REACH+.05&&inTorso(g,p)){hitFx(p);addLog(`Укол ${A.v}: в корпус`)}
+  }
 }
+function riposte(p){st.riposteUntil=-1;st.sc.rip++;hitFx(p,true);toast('Ответ!','good');addLog('Ответный удар после блока')}
+/* физика: пружина с затуханием на каждый канал позы; масса меняет жёсткость */
+function springStep(target,w0,z,dt){
+  const w=w0/Math.sqrt(wf()),n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;
+  for(let s=0;s<n;s++)for(let i=0;i<6;i++){const a=w*w*(target[i]-sab.x[i])-2*z*w*sab.v[i];sab.v[i]+=a*h;sab.x[i]+=sab.v[i]*h}
+}
+function updSabre(now,dts){
+  let target,w0,z;
+  const A=sab.act;
+  if(A){
+    const tt=gt-A.t0;
+    if(!A.hit&&tt>=A.impactT){A.hit=true;onImpact(A)}
+    if(tt>=A.end)sab.act=null;
+    else if(tt>A.recT&&(held.l||held.r)){sab.act=null;addLog('Возврат прерван блоком')}
+    else{target=actTarget(A,tt,now);[w0,z]=tt<A.impactT?[36,.6]:tt<A.recT?[24,.5]:[13,.75]}
+  }
+  if(!sab.act){
+    const m=held.l&&held.r?(pressGt.l>pressGt.r?'block_l':'block_r'):held.l?'block_l':held.r?'block_r':st.high?'quinte':'guard';
+    if(m!==sab.mode){sab.mode=m;sab.modeGt=gt}
+    target=m==='guard'?guardPose(now):ANCH[m];[w0,z]=m==='guard'?[15,.72]:[24,.72];
+  }
+  springStep(target,w0,z,dts);
+}
+function poseErr(t){return Math.abs(sab.x[3]-t[3])+Math.abs(sab.x[4]-t[4])+Math.hypot(sab.x[0]-t[0],sab.x[1]-t[1],sab.x[2]-t[2])*200}
+
+/* ---------- упражнения ---------- */
 function step(d){st.dist=clamp(st.dist+d*.5,1.4,4.5);snd('step');addLog(d<0?'Шаг вперёд':'Шаг назад')}
 function lunge(){st.lungeT=performance.now();snd('step');addLog('Выпад')}
 function volte(d){st.volteT=performance.now();st.volteDir=d;snd('whoosh',.6);addLog('Вольт '+(d>0?'вправо':'влево'))}
-function good(p,late,what){
-  const perfect=late<=cfg.perf;clash(p,perfect);
-  if(perfect){st.sc.perfect++;st.slowUntil=performance.now()+450;st.riposteUntil=gt+900;toast('Идеальный блок!','good')}
-  else{st.sc.block++;st.riposteUntil=gt+550;toast('Блок','good')}
-  addLog(`${what}: ${perfect?'идеально':'в блоке'}, ${Math.round(late)} мс`);
-}
 function resolve(){
-  const A=st.atk,now=performance.now(),p=strikePt(A.line);
+  const A=st.atk,now=performance.now(),p=strikePt(A.line),need=A.line==='h'?'quinte':A.line==='l'?'block_l':'block_r';
   if(now-st.volteT<450){st.sc.dodge++;toast('Вольт!','good');addLog('Удар: ушёл вольтом');return}
-  if(A.line==='h'){if(st.high){good(p,gt-st.highGt,'Голова, квинта');return}}
-  else{const o=A.line==='l'?'r':'l';
-    if(held[A.line]){good(p,gt-pressGt[A.line],'Блок '+(A.line==='l'?'слева':'справа'));return}
-    if(held[o]){st.sc.taken++;st.flashT=now;snd('hurt');buzz(140);toast('Не та сторона','bad');addLog(`Удар ${ATK[A.line].toLowerCase()}, а блок с другой стороны`);return}}
-  st.sc.taken++;st.flashT=now;snd('hurt');buzz(140);toast('Пропущен','bad');addLog(`Пропущен удар: ${ATK[A.line].toLowerCase()}`);
+  if(!sab.act&&sab.mode===need){
+    const err=poseErr(ANCH[need]),since=gt-(need==='quinte'?st.highGt:pressGt[A.line]);
+    if(err>24){st.sc.late++;st.sc.taken++;st.flashT=now;snd('hurt');clash(p,false);toast('Не успел','bad');addLog(`${MODE_N[need][0]}: сабля не дошла (ошибка ${Math.round(err)}, нажал за ${Math.round(since)} мс)`);return}
+    const perfect=since<=cfg.perf;clash(p,perfect);
+    if(perfect){st.sc.perfect++;st.slowUntil=now+450;st.riposteUntil=gt+900;toast('Идеальный блок!','good')}
+    else{st.sc.block++;st.riposteUntil=gt+550;toast('Блок','good')}
+    sab.v[3]+=(A.line==='l'?160:A.line==='r'?-160:0);sab.v[4]+=A.line==='h'?-160:-60;
+    addLog(`${MODE_N[need][0]}: ${perfect?'идеально':'держал'}, за ${Math.round(since)} мс`);return}
+  st.sc.taken++;st.flashT=now;snd('hurt');buzz(140);
+  const wrong=(sab.mode==='block_l'||sab.mode==='block_r');
+  toast(wrong?'Не та сторона':'Пропущен','bad');addLog(`Пропущен удар: ${ATK[A.line].toLowerCase()}${sab.act?' (сабля была в ударе)':''}`);
 }
 function upd(){
   if(st.drill==='thrust'&&!st.target&&gt>st.nextAt){const k=Object.keys(TGT);st.target=k[Math.random()*k.length|0]}
   if(st.drill==='cut'&&!st.cutDir&&gt>st.nextAt)st.cutDir=CUTKEYS[Math.random()*CUTKEYS.length|0];
   if(st.drill==='defend'){const A=st.atk;
-    if(A.phase==='rest'&&gt>A.at){A.phase='wind';A.line='llrrh'[Math.random()*5|0];A.t0=gt;A.at=gt+700+Math.random()*450}
-    else if(A.phase==='wind'&&gt>=A.at){resolve();A.phase='rest';A.t0=gt;A.at=gt+1000+Math.random()*900}}
+    if(A.phase==='rest'&&gt>A.at){A.phase='wind';A.line='llrrh'[Math.random()*5|0];A.t0=gt;A.at=gt+800+Math.random()*450}
+    else if(A.phase==='wind'&&gt>=A.at){resolve();A.phase='rest';A.t0=gt;A.at=gt+1100+Math.random()*900}}
+}
+
+/* ---------- 3D: сабля ---------- */
+const R3=new THREE.WebGLRenderer({canvas:$('g'),alpha:true,antialias:true});
+R3.outputColorSpace=THREE.SRGBColorSpace;R3.toneMapping=THREE.ACESFilmicToneMapping;R3.toneMappingExposure=1.2;
+const scene=new THREE.Scene();
+scene.environment=new THREE.PMREMGenerator(R3).fromScene(new RoomEnvironment(),.04).texture;
+const cam=new THREE.PerspectiveCamera(50,1,.01,60);scene.add(cam);
+scene.add(new THREE.HemisphereLight(0xffd9b8,0x2a2030,.8));
+const sun=new THREE.DirectionalLight(0xffc492,2.4);sun.position.set(2.5,1.2,.6);scene.add(sun);
+const rim=new THREE.DirectionalLight(0x9fb4ff,.8);rim.position.set(-2,1.5,-2);scene.add(rim);
+const key=new THREE.DirectionalLight(0xfff0e0,1.3);key.position.set(.4,.6,1);scene.add(key);
+const sabre=new THREE.Group();cam.add(sabre);
+const model=new THREE.Group();model.rotation.x=-Math.PI/2;sabre.add(model);
+const BL=.86;
+{
+  const steel=new THREE.MeshStandardMaterial({color:0xf0f3f6,metalness:1,roughness:.3,envMapIntensity:1.7});
+  const brass=new THREE.MeshStandardMaterial({color:0xc69b48,metalness:1,roughness:.3});
+  const leather=new THREE.MeshStandardMaterial({color:0x3a2416,metalness:0,roughness:.75});
+  const N=30,sp=[],ed=[];
+  for(let i=0;i<=N;i++){const t=i/N,y=t*BL,o=-.035*t*t;let hw=.0145*(1-t)+.0095*t;if(t>.86)hw*=Math.sqrt(Math.max(0,(1-t)/.14));sp.push([o-hw*.8,y]);ed.push([o+hw*1.2,y])}
+  const sh=new THREE.Shape();sh.moveTo(sp[0][0],sp[0][1]);for(let i=1;i<=N;i++)sh.lineTo(sp[i][0],sp[i][1]);for(let i=N-1;i>=0;i--)sh.lineTo(ed[i][0],ed[i][1]);sh.closePath();
+  const bg=new THREE.ExtrudeGeometry(sh,{depth:.003,bevelEnabled:true,bevelThickness:.0012,bevelSize:.0009,bevelSegments:2,curveSegments:2});bg.translate(0,0,-.0015);
+  model.add(new THREE.Mesh(bg,steel));
+  const fullerPts=[];for(let i=2;i<=N*.75;i++){const t=i/N;fullerPts.push(new THREE.Vector3(-.035*t*t-.004,t*BL,.0024))}
+  model.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fullerPts),40,.0016,6),new THREE.MeshStandardMaterial({color:0x8d96a1,metalness:1,roughness:.35})));
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(1,28,14),brass);shell.scale.set(.046,.007,.032);shell.position.set(.01,0,0);model.add(shell);
+  const tube=(pts,r)=>model.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x,y,z=0])=>new THREE.Vector3(x,y,z))),48,r,10),brass));
+  tube([[.03,0],[.058,-.03],[.062,-.085],[.048,-.128],[.014,-.15]],.0048);
+  tube([[-.02,0],[-.045,.006],[-.054,.02],[-.046,.03],[-.038,.026]],.0042);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.0135,.0155,.12,24),leather);grip.position.y=-.072;model.add(grip);
+  for(let i=0;i<7;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.0146,.0012,6,24),brass);r.rotation.x=Math.PI/2;r.position.y=-.022-i*.016;model.add(r)}
+  const pom=new THREE.Mesh(new THREE.SphereGeometry(.017,20,14),brass);pom.scale.set(1,.8,1);pom.position.y=-.142;model.add(pom);
+}
+function applyPose(p){sabre.position.set(p[0],p[1],p[2]);sabre.rotation.set(p[4]*D,-p[3]*D,p[5]*D,'YXZ')}
+const _v=new THREE.Vector3(),_e=new THREE.Euler();
+function proj(p,frac){_v.set(0,0,-frac*BL).applyEuler(_e.set(p[4]*D,-p[3]*D,p[5]*D,'YXZ'));_v.x+=p[0];_v.y+=p[1];_v.z+=p[2];_v.applyMatrix4(cam.projectionMatrix);return[(_v.x+1)/2*W,(1-_v.y)/2*H]}
+function strikePt(l){
+  const a=ANCH[l==='h'?'quinte':l==='l'?'block_l':'block_r'];
+  let best=null,bd=1e9;for(let f=.25;f<=.95;f+=.05){const s=proj(a,f);const d=Math.abs(s[0]-W/2)+(s[1]<40||s[1]>H-40?1e4:0);if(d<bd){bd=d;best=s}}
+  return[clamp(best[0],30,W-30),clamp(best[1],60,H-60)];
 }
 
 /* ---------- эффекты и звук ---------- */
-function clash(p,perfect){for(let i=0;i<(perfect?28:14);i++)parts.push({x:p[0],y:p[1],vx:(Math.random()-.5)*760,vy:-Math.random()*520-60,l:1,c:'#fff1bf'});snd('clash',perfect?1.12:1);buzz(perfect?[25,40,25]:30)}
-function hitFx(p){for(let i=0;i<10;i++)parts.push({x:p[0],y:p[1],vx:(Math.random()-.5)*360,vy:-Math.random()*260,l:1,c:'#d7b48a'});snd('thud');buzz(25)}
+function clash(p,perfect){for(let i=0;i<(perfect?30:16);i++)parts.push({x:p[0],y:p[1],vx:(Math.random()-.5)*780,vy:-Math.random()*540-60,l:1,c:'#fff1bf'});snd('clash',perfect?1.12:1);buzz(perfect?[25,40,25]:30)}
+function hitFx(p,strong){for(let i=0;i<(strong?16:10);i++)parts.push({x:p[0],y:p[1],vx:(Math.random()-.5)*(strong?520:360),vy:-Math.random()*280,l:1,c:'#d7b48a'});snd('thud',strong?1.4:1);buzz(strong?45:25)}
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let ac=null,noise=null;
 function initAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
@@ -286,16 +411,22 @@ function env(g,t,a,pk,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRamp
 function nz(t,dur,type,f0,f1,pk){const s=ac.createBufferSource();s.buffer=noise;const bf=ac.createBiquadFilter();bf.type=type;bf.frequency.setValueAtTime(f0,t);bf.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=ac.createGain();env(g,t,.01,pk,dur);s.connect(bf).connect(g).connect(ac.destination);s.start(t);s.stop(t+dur+.05)}
 function tone(t,f,dur,pk,type,f1){const o=ac.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=ac.createGain();env(g,t,.003,pk,dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)}
 function snd(k,m=1){if(!cfg.sound||!ac)return;try{const t=ac.currentTime;
-  if(k==='whoosh')nz(t,.18*m,'bandpass',450,1700,.28);
+  if(k==='whoosh')nz(t,.18*m,'bandpass',420/m,1600,.28*Math.min(m,1.4));
   else if(k==='clash'){[1900,2950,4100,5600].forEach((f,i)=>tone(t,f*m,.55-i*.08,.12/(i+1)+.02));nz(t,.06,'highpass',2800,6000,.3)}
-  else if(k==='thud'){tone(t,140,.16,.5,'sine',60);nz(t,.08,'lowpass',900,300,.4)}
+  else if(k==='thud'){tone(t,140/m,.16*m,.5,'sine',60);nz(t,.08*m,'lowpass',900,300,.4)}
   else if(k==='hurt')tone(t,110,.25,.3,'square',70);
   else if(k==='step')nz(t,.07,'lowpass',600,200,.35);
 }catch(e){}}
 
-/* ---------- отрисовка ---------- */
-function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr|0;cv.height=H*dpr|0;ctx.setTransform(dpr,0,0,dpr,0,0)}
-function label(t,x,y){ctx.font="700 15px 'Alegreya Sans',sans-serif";ctx.textAlign='center';const w=ctx.measureText(t).width+14;ctx.fillStyle='rgba(10,8,14,.65)';ctx.beginPath();ctx.roundRect(x-w/2,y-13,w,24,8);ctx.fill();ctx.fillStyle='#ffe3a0';ctx.fillText(t,x,y+4)}
+/* ---------- 2D-мир ---------- */
+function resize(){
+  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  for(const c of[cv,fxc]){c.width=W*dpr|0;c.height=H*dpr|0}
+  ctx.setTransform(dpr,0,0,dpr,0,0);fx.setTransform(dpr,0,0,dpr,0,0);
+  R3.setPixelRatio(dpr);R3.setSize(W,H,false);
+  const f=H*.95,fullH=H*1.06;cam.fov=2*Math.atan(fullH/2/f)/D;cam.aspect=W/fullH;cam.setViewOffset(W,fullH,0,H*.06,W,H);cam.updateProjectionMatrix();
+}
+function label(c,t,x,y){c.font="700 15px 'Alegreya Sans',sans-serif";c.textAlign='center';const w=c.measureText(t).width+14;c.fillStyle='rgba(10,8,14,.65)';c.beginPath();c.roundRect(x-w/2,y-13,w,24,8);c.fill();c.fillStyle='#ffe3a0';c.fillText(t,x,y+4)}
 function drawWorld(g){
   let gr=ctx.createLinearGradient(0,0,0,g.hz);gr.addColorStop(0,'#18203a');gr.addColorStop(.6,'#5b4f72');gr.addColorStop(1,'#eaa47c');ctx.fillStyle=gr;ctx.fillRect(0,0,W,g.hz);
   gr=ctx.createRadialGradient(W*.7,g.hz,0,W*.7,g.hz,W*.7);gr.addColorStop(0,'rgba(255,214,160,.55)');gr.addColorStop(1,'rgba(255,214,160,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,W,g.hz);
@@ -332,7 +463,7 @@ function drawArrow(g,k,now){
   const c=CUTS[k],p=cutPt(g,k),L=.4*g.s,w=.07*g.s,pu=.88+.12*Math.sin(now/150);
   ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(c.a);ctx.scale(pu,pu);ctx.fillStyle='rgba(240,190,80,.94)';ctx.strokeStyle='#2a1a08';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(-L/2,-w/2);ctx.lineTo(L/2-w*1.4,-w/2);ctx.lineTo(L/2-w*1.4,-w*1.3);ctx.lineTo(L/2,0);ctx.lineTo(L/2-w*1.4,w*1.3);ctx.lineTo(L/2-w*1.4,w/2);ctx.lineTo(-L/2,w/2);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-  label(c.n,p[0],p[1]-L*.55-14);
+  label(ctx,c.n,p[0],p[1]-L*.55-14);
 }
 function drawAttack(g){
   const A=st.atk;let p;
@@ -343,47 +474,17 @@ function drawAttack(g){
   const dx=end[0]-pv[0],dy=end[1]-pv[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,w0=.02*g.s,w1=.02*g.s+e*14;
   ctx.fillStyle='#7a5434';ctx.beginPath();ctx.moveTo(pv[0]+nx*w0,pv[1]+ny*w0);ctx.lineTo(end[0]+nx*w1,end[1]+ny*w1);ctx.lineTo(end[0]-nx*w1,end[1]-ny*w1);ctx.lineTo(pv[0]-nx*w0,pv[1]-ny*w0);ctx.fill();
   ctx.fillStyle='#3d2616';ctx.beginPath();ctx.arc(end[0],end[1],w1*1.15,0,7);ctx.fill();
-  if(A.phase==='wind')label(A.line==='h'?'Голова — клинок вверх':ATK[A.line],clamp(SP[0],100,W-100),SP[1]+(A.line==='h'?-W*.1:-W*.16));
+  if(A.phase==='wind')label(ctx,A.line==='h'?'Голова — клинок вверх':ATK[A.line],clamp(SP[0],100,W-100),SP[1]+(A.line==='h'?W*.14:-W*.16));
 }
-function drawBlocks(){
-  for(const k of['l','r'])if(held[k]){const x=k==='l'?0:W,gl=ctx.createRadialGradient(x,H*.5,0,x,H*.5,W*.45);gl.addColorStop(0,'rgba(230,236,242,.35)');gl.addColorStop(1,'rgba(230,236,242,0)');ctx.fillStyle=gl;ctx.fillRect(k==='l'?0:W*.55,0,W*.45,H)}
-}
-function drawBlade(g,now){
-  const side=cfg.hand==='right'?1:-1,tt=(now-st.thrustT)/260;let ext=0;
-  if(tt>=0&&tt<1)ext=tt<.35?tt/.35:1-(tt-.35)/.65;
-  const B=[W/2+side*W*.07,H*.985-ext*H*.06],A=aimPt(g),k=.82+.18*ext,T=[B[0]+(A[0]-B[0])*k,B[1]+(A[1]-B[1])*k];
-  const dx=T[0]-B[0],dy=T[1]-B[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,bend=L*.08*side;
-  const C=[(B[0]+T[0])/2+nx*bend,(B[1]+T[1])/2+ny*bend];
-  const ct=(now-st.cutT)/320;
-  if(ct>=0&&ct<1){const F=[g.tx+st.cutFrom[0]*.4*g.s,g.ty-st.cutFrom[1]*.4*g.s],Fb=[B[0]+(F[0]-B[0])*.82,B[1]+(F[1]-B[1])*.82];
-    ctx.fillStyle=`rgba(255,240,210,${.38*(1-ct)})`;ctx.beginPath();ctx.moveTo(B[0],B[1]);ctx.quadraticCurveTo((Fb[0]+T[0])/2,(Fb[1]+T[1])/2-20,Fb[0],Fb[1]);ctx.lineTo(T[0],T[1]);ctx.closePath();ctx.fill()}
-  const N=18,P=[],Q=[];
-  for(let i=0;i<=N;i++){const t=i/N,u=1-t,x=u*u*B[0]+2*u*t*C[0]+t*t*T[0],y=u*u*B[1]+2*u*t*C[1]+t*t*T[1];
-    const tx=2*u*(C[0]-B[0])+2*t*(T[0]-C[0]),ty=2*u*(C[1]-B[1])+2*t*(T[1]-C[1]),tl=Math.hypot(tx,ty)||1,mx=-ty/tl,my=tx/tl;
-    let w=12*(1-t)+3*t;if(t>.82)w*=Math.max(.08,(1-t)/.18);
-    P.push([x+mx*w*.35,y+my*w*.35]);Q.push([x-mx*w*.65,y-my*w*.65])}
-  const gr=ctx.createLinearGradient(B[0],B[1],T[0],T[1]);gr.addColorStop(0,'#7f8894');gr.addColorStop(.5,'#e8edf2');gr.addColorStop(1,'#a3acb6');
-  ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);for(const p of P)ctx.lineTo(p[0],p[1]);for(let i=Q.length-1;i>=0;i--)ctx.lineTo(Q[i][0],Q[i][1]);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);for(const p of P)ctx.lineTo(p[0],p[1]);ctx.stroke();
-  ctx.strokeStyle=st.high?'#ffd27a':'rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(A[0],A[1],9,0,7);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(A[0]-4,A[1]);ctx.lineTo(A[0]+4,A[1]);ctx.moveTo(A[0],A[1]-4);ctx.lineTo(A[0],A[1]+4);ctx.stroke();
-  const gw=W*.18,gh=H*.05;
-  const cg=ctx.createRadialGradient(B[0]-gw*.3,B[1]-gh*.4,4,B[0],B[1],gw);cg.addColorStop(0,'#c9a65a');cg.addColorStop(.6,'#7a5c22');cg.addColorStop(1,'#3a2a0e');
-  ctx.fillStyle=cg;ctx.beginPath();ctx.ellipse(B[0],B[1]+gh*.4,gw,gh,0,0,7);ctx.fill();
-  ctx.lineCap='round';ctx.strokeStyle='#6d521e';ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(B[0]+side*gw*.85,B[1]+gh*.2);ctx.bezierCurveTo(B[0]+side*W*.36,B[1]-H*.03,B[0]+side*W*.4,B[1]+H*.07,B[0]+side*W*.2,H+30);ctx.stroke();
-  ctx.strokeStyle='rgba(255,232,170,.55)';ctx.lineWidth=3;ctx.stroke();
-  ctx.strokeStyle='rgba(255,232,170,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(B[0],B[1]+gh*.4,gw,gh,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
-}
-function draw(now){
-  const g=geo();drawWorld(g);drawDummy(g);
-  if(st.drill==='thrust')drawTargets(g,now);
-  if(st.drill==='cut'&&st.cutDir)drawArrow(g,st.cutDir,now);
-  if(st.drill==='defend')drawAttack(g);
-  drawBlocks();drawBlade(g,now);
-  ctx.lineWidth=2;for(const p of parts){ctx.globalAlpha=Math.max(0,p.l);ctx.strokeStyle=p.c;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.02,p.y-p.vy*.02);ctx.stroke()}ctx.globalAlpha=1;
-  const vg=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.35,W/2,H*.45,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(5,3,10,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
-  if(now<st.slowUntil){ctx.fillStyle='rgba(120,150,220,.12)';ctx.fillRect(0,0,W,H)}
-  const ft=(now-st.flashT)/320;if(ft>=0&&ft<1){ctx.fillStyle=`rgba(210,40,30,${.38*(1-ft)})`;ctx.fillRect(0,0,W,H)}
+function drawFx(g,now){
+  fx.clearRect(0,0,W,H);
+  if(sab.mode==='guard'&&!sab.act){const A=aimPt(g);fx.strokeStyle='rgba(255,255,255,.55)';fx.lineWidth=2;fx.beginPath();fx.arc(A[0],A[1],9,0,7);fx.stroke();fx.beginPath();fx.moveTo(A[0]-4,A[1]);fx.lineTo(A[0]+4,A[1]);fx.moveTo(A[0],A[1]-4);fx.lineTo(A[0],A[1]+4);fx.stroke()}
+  for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i],al=Math.max(0,1-(now-b.t)/140)*.45;if(al<=0)continue;
+    fx.fillStyle=`rgba(255,244,222,${al})`;fx.beginPath();fx.moveTo(a.a[0],a.a[1]);fx.lineTo(a.b[0],a.b[1]);fx.lineTo(b.b[0],b.b[1]);fx.lineTo(b.a[0],b.a[1]);fx.closePath();fx.fill()}
+  fx.lineWidth=2;for(const p of parts){fx.globalAlpha=Math.max(0,p.l);fx.strokeStyle=p.c;fx.beginPath();fx.moveTo(p.x,p.y);fx.lineTo(p.x-p.vx*.02,p.y-p.vy*.02);fx.stroke()}fx.globalAlpha=1;
+  const vg=fx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.35,W/2,H*.45,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(5,3,10,.5)');fx.fillStyle=vg;fx.fillRect(0,0,W,H);
+  if(now<st.slowUntil){fx.fillStyle='rgba(120,150,220,.12)';fx.fillRect(0,0,W,H)}
+  const ft=(now-st.flashT)/320;if(ft>=0&&ft<1){fx.fillStyle=`rgba(210,40,30,${.38*(1-ft)})`;fx.fillRect(0,0,W,H)}
 }
 
 /* ---------- HUD ---------- */
@@ -392,13 +493,14 @@ function toast(t,c){tEl.textContent=t;tEl.className='toast '+c;void tEl.offsetWi
 function addLog(m){logs.unshift(m);if(logs.length>3)logs.pop()}
 function bar(id,v,thr,txt){$('b_'+id).style.width=Math.min(100,v/(thr*2)*100)+'%';$('n_'+id).textContent=txt}
 function hud(){
-  const bl=held.l&&held.r?'блоки с двух сторон':held.l?'блок слева':held.r?'блок справа':'';
-  $('ln').textContent=st.high?'Квинта':'En garde';$('ls').textContent=st.high?'голова закрыта'+(bl?' · '+bl:''):(bl||'блоки — кнопками');
+  const A=sab.act;
+  if(A){$('ln').textContent=A.type==='thrust'?'Укол':(A.strong?'Сильный удар':'Удар');const tt=gt-A.t0;$('ls').textContent=tt<A.impactT?'замах':tt<A.recT?'проводка':'возврат'}
+  else{const m=MODE_N[sab.mode];$('ln').textContent=m[0];$('ls').textContent=m[1]}
   const d=st.dist;$('dist').innerHTML=`Дистанция <b>${d.toFixed(1)} м</b> · ${d<=REACH+.05?'достаёшь':d-LUNGE<=REACH+.05?'нужен выпад':'далеко'}`;
-  const s=st.sc;$('score').textContent=st.drill==='cut'?`Ударов ${s.cut} · мимо ${s.miss}`:st.drill==='thrust'?`Уколов ${s.hit} · мимо ${s.miss}`:`Блоков ${s.block+s.perfect} (идеальных ${s.perfect}) · ответов ${s.rip} · пропущено ${s.taken}`;
+  const s=st.sc;$('score').textContent=st.drill==='cut'?`Ударов ${s.cut} (сильных ${s.strong}) · мимо ${s.miss}`:st.drill==='thrust'?`Уколов ${s.hit} · мимо ${s.miss}`:`Блоков ${s.block+s.perfect} (идеальных ${s.perfect}) · ответов ${s.rip} · не успел ${s.late} · пропущено ${s.taken}`;
   if(!cfg.debug)return;
   bar('a',peakA,cfg.thr,peakA.toFixed(1)+' м/с²');bar('w',peakW,cfg.cutThr,Math.round(peakW)+'°/с');
-  const a=angles();$('ang').textContent=`Курс ${a.y.toFixed(0)}° · наклон ${a.p.toFixed(0)}° · ${gotOri?'гироскоп':'без гироскопа'}${gotMot?', акселерометр':''} · гашение ${cfg.sup&&cfg.supMs>0?cfg.supMs+' мс':'выкл'}`;
+  const a=angles();$('ang').textContent=`Курс ${a.y.toFixed(0)}° · наклон ${a.p.toFixed(0)}° · вес ${cfg.mass.toFixed(2)} кг · ${gotOri?'гироскоп':'без гироскопа'}${gotMot?', акселерометр':''} · гашение ${cfg.sup&&cfg.supMs>0?cfg.supMs+' мс':'выкл'}`;
   $('log').textContent=logs.join('\n');
 }
 
@@ -406,16 +508,24 @@ function hud(){
 let prev=performance.now(),hudT=0;
 function frame(now){
   const dt=Math.min(.05,(now-prev)/1000);prev=now;
-  gt+=dt*1000*(now<st.slowUntil?.3:1);
+  const ts=now<st.slowUntil?.3:1;gt+=dt*1000*ts;
   const sm=Math.min(1,dt*28);aimS.x+=(clamp(aim.x,-1.4,1.4)-aimS.x)*sm;aimS.y+=(clamp(aim.y,-1.4,1.4)-aimS.y)*sm;
   const hi=aimS.y>cfg.high;if(hi!==st.high){st.high=hi;if(hi)st.highGt=gt}
   const lt=now-st.lungeT,lo=lt<700?LUNGE*Math.sin(lt/700*Math.PI):0;st.distV+=(st.dist-lo-st.distV)*Math.min(1,dt*14);
   const vt=now-st.volteT;st.camX=vt<500?-st.volteDir*W*.2*Math.sin(vt/500*Math.PI):0;
   if(calT&&now>=calT){calT=0;$('cd').hidden=true;if(Rcur){R0=Rcur;hist.length=0;aim.x=aim.y=0}toast('En garde','');addLog('Стойка зафиксирована')}
   if(started)upd();
+  updSabre(now,dt*ts);if(window.__dbg&&window.__dbg.freeze)for(let i=0;i<6;i++)sab.x[i]=__dbg.freeze[i];applyPose(sab.x);
+  if(sab.act){const tt=gt-sab.act.t0;if(tt>=sab.act.keys[0][0]&&tt<=sab.act.recT+60)trail.push({t:now,a:proj(sab.x,.35),b:proj(sab.x,1)})}
+  while(trail.length&&now-trail[0].t>160)trail.shift();
   peakA*=Math.pow(.3,dt);peakW*=Math.pow(.3,dt);
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;p.l-=dt*1.8;if(p.l<=0)parts.splice(i,1)}
-  draw(now);if(now-hudT>90){hudT=now;hud()}
+  const g=geo();drawWorld(g);drawDummy(g);
+  if(st.drill==='thrust')drawTargets(g,now);
+  if(st.drill==='cut'&&st.cutDir)drawArrow(g,st.cutDir,now);
+  if(st.drill==='defend')drawAttack(g);
+  R3.render(scene,cam);drawFx(g,now);
+  if(now-hudT>90){hudT=now;hud()}
   requestAnimationFrame(frame);
 }
 
@@ -423,10 +533,10 @@ function frame(now){
 const markTouch=()=>{if(cfg.sup&&cfg.supMs>0)supUntil=Math.max(supUntil,performance.now()+cfg.supMs)};
 document.addEventListener('pointerdown',markTouch,true);document.addEventListener('pointerup',markTouch,true);
 const tz=$('thumb'),ptr=new Map();let lastTap=0;
-function setBlock(k,on){held[k]=on;if(on)pressGt[k]=gt;tz.querySelector(`.rb[data-k=${k}]`).classList.toggle('on',on)}
+function setBlock(k,on){held[k]=on;if(on){pressGt[k]=gt;if(sab.act)addLog('Блок нажат во время удара — встанет после проводки')}tz.querySelector(`.rb[data-k=${k}]`).classList.toggle('on',on)}
 tz.addEventListener('pointerdown',e=>{e.preventDefault();try{tz.setPointerCapture(e.pointerId)}catch(_){}
   const b=e.target.closest('.rb');
-  if(b){setBlock(b.dataset.k,true);ptr.set(e.pointerId,{b});}
+  if(b){setBlock(b.dataset.k,true);ptr.set(e.pointerId,{b})}
   else ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now()});
 });
 function endP(e){const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerId);
@@ -440,11 +550,13 @@ function endP(e){const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerI
 tz.addEventListener('pointerup',endP);tz.addEventListener('pointercancel',endP);
 tz.addEventListener('contextmenu',e=>e.preventDefault());
 
-/* ---------- запасной ввод без датчиков ---------- */
+/* ---------- запасной ввод без датчиков: мышь и клавиши ---------- */
 cv.addEventListener('pointermove',e=>{if(gotOri)return;const g=geo();aim.x=(e.clientX-g.tx)/(.4*g.s);aim.y=-(e.clientY-g.ty)/(.4*g.s);track(performance.now(),{y:aim.x*cfg.range,p:aim.y*cfg.range})});
-cv.addEventListener('pointerdown',e=>{if(gotOri||!started)return;const g=geo();aim.x=aimS.x=(e.clientX-g.tx)/(.4*g.s);aim.y=aimS.y=-(e.clientY-g.ty)/(.4*g.s);doThrust(performance.now(),'клик')});
+cv.addEventListener('pointerdown',e=>{if(gotOri||!started)return;const g=geo();aim.x=aimS.x=(e.clientX-g.tx)/(.4*g.s);aim.y=aimS.y=-(e.clientY-g.ty)/(.4*g.s);startThrust('клик')});
+const KEYCUT={arrowdown:'d',arrowright:'r',arrowleft:'l',c:'dr',z:'dl'};
 addEventListener('keydown',e=>{if(e.repeat||!started)return;const k=e.key.toLowerCase();
-  if(k===' '){e.preventDefault();doThrust(performance.now(),'пробел')}else if(k==='w')step(-1);else if(k==='s')step(1);else if(k==='a')volte(-1);else if(k==='d')volte(1);else if(k==='l')lunge();else if(k==='q')setBlock('l',true);else if(k==='e')setBlock('r',true)});
+  if(KEYCUT[k]){e.preventDefault();if(!sab.act&&(sab.mode==='guard'||sab.mode==='quinte'))startCut(KEYCUT[k],e.shiftKey,'клавиша')}
+  else if(k===' '){e.preventDefault();startThrust('пробел')}else if(k==='w')step(-1);else if(k==='s')step(1);else if(k==='a')volte(-1);else if(k==='d')volte(1);else if(k==='l')lunge();else if(k==='q')setBlock('l',true);else if(k==='e')setBlock('r',true)});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='q')setBlock('l',false);if(k==='e')setBlock('r',false)});
 
 /* ---------- старт и стойка ---------- */
@@ -472,16 +584,18 @@ document.querySelectorAll('.top .seg button').forEach(b=>b.addEventListener('cli
 /* ---------- настройки ---------- */
 const SET=[
   {k:'hand',t:'Рука',type:'seg',opts:[['right','Правая'],['left','Левая']]},
-  {k:'range',t:'Угол наведения',type:'r',min:12,max:45,step:1,u:'°',n:'Насколько повернуть телефон, чтобы острие дошло до края корпуса. Меньше — чувствительнее.'},
-  {k:'cutThr',t:'Порог скорости удара',type:'r',min:120,max:1200,step:10,u:'°/с',n:'Белая черта на шкале «Рубка» — текущий порог.'},
-  {k:'cutAmp',t:'Мин. размах удара',type:'r',min:6,max:50,step:1,u:'°'},
-  {k:'cutTol',t:'Допуск направления удара',type:'r',min:15,max:60,step:1,u:'°',n:'Насколько взмах может отклоняться от стрелки.'},
+  {k:'mass',t:'Вес сабли',type:'r',min:.5,max:1.8,step:.05,u:' кг',n:'Тяжелее — больше инерции: сабля медленнее доводится, дольше возвращается после удара, позже встаёт в блок.'},
+  {k:'range',t:'Угол наведения',type:'r',min:12,max:45,step:1,u:'°',n:'Насколько повернуть телефон в стойке, чтобы острие дошло до края корпуса.'},
+  {k:'cutThr',t:'Порог скорости взмаха',type:'r',min:120,max:1200,step:10,u:'°/с',n:'Ниже порога взмах не считается ударом. От 1,7 порога удар сильный. Белая черта на шкале «Взмах» — порог.'},
+  {k:'cutAmp',t:'Мин. размах взмаха',type:'r',min:6,max:50,step:1,u:'°'},
+  {k:'straight',t:'Прямота взмаха',type:'r',min:.4,max:.98,step:.01,u:'',n:'Размах, делённый на пройденный путь. Выше — нужен более чистый, прямой взмах.'},
+  {k:'cutTol',t:'Допуск направления',type:'r',min:15,max:60,step:1,u:'°',n:'Насколько взмах может отклоняться от одного из пяти ударов.'},
   {k:'thr',t:'Порог укола',type:'r',min:3,max:30,step:.5,u:' м/с²'},
-  {k:'zDom',t:'Укол только вдоль оси телефона',type:'c',n:'Толчки вбок и вверх не считаются уколом.'},
-  {k:'high',t:'Высота квинты',type:'r',min:.3,max:1,step:.05,u:'',n:'Насколько высоко поднять клинок, чтобы закрыть голову.'},
-  {k:'sup',t:'Гасить толчки от касаний',type:'c',n:'После касания экрана толчки на время не считаются уколом. Погашенные толчки видны в журнале.'},
+  {k:'zDom',t:'Укол только вдоль оси телефона',type:'c'},
+  {k:'high',t:'Высота квинты',type:'r',min:.3,max:1,step:.05,u:'',n:'Насколько поднять телефон, чтобы сабля ушла в защиту головы.'},
+  {k:'sup',t:'Гасить толчки от касаний',type:'c',n:'После касания экрана толчки на время не считаются уколом.'},
   {k:'supMs',t:'Окно гашения',type:'r',min:0,max:400,step:10,u:' мс',n:'0 — фактически выключено.'},
-  {k:'perf',t:'Окно идеального блока',type:'r',min:60,max:500,step:10,u:' мс',n:'Насколько поздно можно нажать блок или поднять клинок, чтобы блок стал идеальным.'},
+  {k:'perf',t:'Окно идеального блока',type:'r',min:60,max:500,step:10,u:' мс',n:'Блок идеальный, если нажат не раньше этого срока до удара и сабля успела встать.'},
   {k:'sound',t:'Звук',type:'c'},
   {k:'debug',t:'Отладка: шкалы и журнал',type:'c'}
 ];
@@ -491,11 +605,11 @@ $('setBody').innerHTML=SET.map(o=>{
   if(o.type==='c')return`<div class="row"><label for="s_${o.k}">${o.t}</label><input type="checkbox" id="s_${o.k}" data-k="${o.k}">${note}</div>`;
   return`<div class="row"><span>${o.t}</span><div class="seg">${o.opts.map(([v,t])=>`<button data-seg="${o.k}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
 }).join('');
-const fmt=v=>Number.isInteger(v)?v:(+v).toFixed(v<1?2:1);
+const fmt=(v,o)=>o.step<1?(+v).toFixed(o.step<.1?2:1):v;
 function applyCfg(){
   save();
   for(const o of SET){
-    if(o.type==='r'){$('s_'+o.k).value=cfg[o.k];$('v_'+o.k).textContent=fmt(cfg[o.k])+o.u}
+    if(o.type==='r'){$('s_'+o.k).value=cfg[o.k];$('v_'+o.k).textContent=fmt(cfg[o.k],o)+o.u}
     else if(o.type==='c')$('s_'+o.k).checked=!!cfg[o.k];
     else document.querySelectorAll(`[data-seg="${o.k}"]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg[o.k]));
   }
@@ -510,8 +624,10 @@ $('rset').addEventListener('click',()=>{cfg={...DEF};applyCfg()});
 $('rscore').addEventListener('click',()=>{for(const k in st.sc)st.sc[k]=0;addLog('Счёт сброшен')});
 
 addEventListener('resize',resize);
-resize();applyCfg();$('task').textContent=TASK.cut;requestAnimationFrame(frame);
-}
+resize();applyCfg();$('task').textContent=TASK.cut;
+window.__sabreReady=true;$('go').disabled=false;$('go').textContent='Встать в стойку';
+window.__dbg={sab,st,startCut,setBlock,ANCH,CUTS,impactPose,widen,guardPose,freeze:null,get gt(){return gt}};
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
