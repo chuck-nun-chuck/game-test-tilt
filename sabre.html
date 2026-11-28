@@ -76,6 +76,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-
 .row input[type=checkbox]{width:26px;height:26px;accent-color:var(--brass)}
 .row .note{grid-column:1/-1;font-size:13px;color:var(--mut);margin:0}
 .row .seg{grid-column:2;flex:none;background:#241e2e}
+.row .seg button:disabled{opacity:.4}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 @media(prefers-reduced-motion:reduce){.toast.on{animation-duration:.6s}.big:active{transform:none}}
 </style>
@@ -153,11 +154,14 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d'),fxc=$('fx'),fx=fxc.getContext('2d');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const D=Math.PI/180;
-const DEF={hand:'right',mass:.9,range:25,thr:10,zDom:true,cutThr:380,cutAmp:18,straight:.75,cutTol:35,high:.55,sup:true,supMs:100,perf:220,sound:true,debug:true};
+const DEF={hand:'right',mass:.9,range:25,anchor:50,manual:false,thr:10,zDom:true,cutThr:380,cutAmp:18,straight:.75,cutTol:35,high:.55,ghost:true,radar:true,sup:true,supMs:100,perf:220,sound:true,debug:true};
 let cfg={...DEF};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('sabre-proto-2')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('sabre-proto-2',JSON.stringify(cfg))}catch(e){}};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('sabre-proto-3')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('sabre-proto-3',JSON.stringify(cfg))}catch(e){}};
 const wf=()=>cfg.mass/.9;
+/* якорность 0–100 %: из неё выводятся четыре порога распознавания (50 % = значения по умолчанию) */
+const ANCHOR_MAP={cutThr:[250,380,650],cutAmp:[10,18,32],straight:[.5,.75,.92],cutTol:[50,35,20]};
+function anchorVals(a){const s=a/100,o={};for(const k in ANCHOR_MAP){const[l,m,h]=ANCHOR_MAP[k];o[k]=s<.5?l+(m-l)*s*2:m+(h-m)*(s-.5)*2}return o}
 
 /* ---------- удары: якорные траектории ----------
    поза: [x,y,z (м, в системе камеры), курс (°, вправо +), тангаж (°, вверх +), крен (°)]
@@ -175,7 +179,7 @@ const ANCH={block_r:[.1,-.14,-.55,-8,50,0],block_l:[-.02,-.14,-.55,-18,50,-180],
 const MODE_N={guard:['En garde','стойка'],block_l:['Кварта','блок слева'],block_r:['Терция','блок справа'],quinte:['Квинта','голова закрыта']};
 const TGT={c:[0,.05],l:[-.12,.12],r:[.12,.12],b:[0,-.16]};
 const ATK={l:'Слева',r:'Справа',h:'Голова'};
-const TASK={cut:'Руби по стрелке: резкий прямой взмах кистью в её сторону.',thrust:'Целься в горящую мишень и толкни телефон от себя.',defend:'Нажимай блок заранее — сабле нужно время, чтобы встать в защиту. В голову — подними клинок.'};
+const TASK={cut:'Повтори движение призрака: резкий прямой взмах кистью по стрелке. Схема у большого пальца показывает твой взмах.',thrust:'Целься в горящую мишень и толкни телефон от себя.',defend:'Нажимай блок заранее — сабле нужно время, чтобы встать в защиту. В голову — подними клинок.'};
 const REACH=2.0,LUNGE=.85;
 let W=0,H=0,dpr=1,gt=0,started=false,calT=0;
 const st={drill:'cut',dist:2.0,distV:2.0,lungeT:-1e9,volteT:-1e9,volteDir:0,camX:0,
@@ -208,22 +212,40 @@ function onOri(e){
 }
 function at(t){for(let i=hist.length-1;i>=0;i--)if(hist[i].t<=t)return hist[i];return hist[0]}
 const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
-/* распознавание взмаха: скорость + размах + прямота + направление → команда */
+/* распознавание взмаха: скорость + размах + прямота + направление → команда.
+   Параллельно весь взмах записывается целиком, чтобы показать его на схеме и объяснить отказ. */
+let seg=null,lastTr=null;const fb={t:-1e9,txt:'',ok:false};
+function feedback(ok,txt){fb.t=performance.now();fb.ok=ok;fb.txt=txt}
+const busy=()=>!!sab.act||(sab.mode!=='guard'&&sab.mode!=='quinte');
+function endSeg(){
+  const s=seg;seg=null;if(!s)return;lastTr={pts:s.pts,t:performance.now(),ok:!!s.ok};
+  if(s.done||busy())return;
+  const amp=Math.hypot(s.ly-s.y0,s.lp-s.p0);if(amp<cfg.cutAmp*.5)return;
+  const str=s.len>0?amp/s.len:0,info=`${Math.round(s.peak)}°/с, ${Math.round(amp)}°, прямота ${str.toFixed(2)}`;
+  const why=s.peak<=cfg.cutThr?'Медленно — резче':amp<cfg.cutAmp?'Коротко — шире':str<cfg.straight?'Криво — прямее':'Нет такого удара';
+  feedback(false,why);addLog(`Взмах не принят: ${why.split(' —')[0].toLowerCase()} (${info})`);
+}
 function track(now,a){
   hist.push({t:now,y:a.y,p:a.p});while(hist.length&&hist[0].t<now-400)hist.shift();
   const s1=at(now-50),s2=at(now-150);if(!s1||!s2)return;
   const dt=(now-s1.t)/1000;if(dt<.02)return;
   const sp=Math.hypot(a.y-s1.y,a.p-s1.p)/dt;if(sp>peakW)peakW=sp;
-  if(!started||now<cutBlock||sp<=cfg.cutThr)return;
-  if(sab.act||(sab.mode!=='guard'&&sab.mode!=='quinte'))return;
+  if(started){
+    if(!seg){if(sp>cfg.cutThr*.45&&!busy())seg={t0:s1.t,y0:s1.y,p0:s1.p,peak:sp,len:Math.hypot(a.y-s1.y,a.p-s1.p),ly:a.y,lp:a.p,done:false,ok:false,pts:[[0,0,0],[a.y-s1.y,a.p-s1.p,sp]]}}
+    else{seg.len+=Math.hypot(a.y-seg.ly,a.p-seg.lp);seg.ly=a.y;seg.lp=a.p;if(sp>seg.peak)seg.peak=sp;seg.pts.push([a.y-seg.y0,a.p-seg.p0,sp]);
+      if(sp<cfg.cutThr*.25||now-seg.t0>650)endSeg()}
+  }
+  if(!started||now<cutBlock||sp<=cfg.cutThr||busy())return;
   const sw=[a.y-s2.y,a.p-s2.p],amp=Math.hypot(sw[0],sw[1]);if(amp<cfg.cutAmp)return;
   let len=0,pr=null;for(const h of hist){if(h.t<s2.t)continue;if(pr)len+=Math.hypot(h.y-pr.y,h.p-pr.p);pr=h}
   const str=len>0?amp/len:0,ang=Math.atan2(-sw[1],sw[0]),arw=ARW8[((Math.round(ang/(Math.PI/4))%8)+8)%8];
   const info=`${Math.round(sp)}°/с, ${Math.round(amp)}°, прямота ${str.toFixed(2)}`;
-  if(str<cfg.straight){cutBlock=now+250;addLog(`Взмах ${arw} не принят: кривой (${info})`);return}
+  if(str<cfg.straight){cutBlock=now+250;if(seg)seg.done=true;feedback(false,'Криво — прямее');addLog(`Взмах ${arw} не принят: кривой (${info})`);return}
   let best=null,bd=9;for(const k of CUTKEYS){const d=Math.abs(wrapA(ang-CUTS[k].a));if(d<bd){bd=d;best=k}}
-  if(bd>cfg.cutTol*D){cutBlock=now+250;addLog(`Взмах ${arw} не принят: нет такого удара (${info})`);return}
-  startCut(best,sp>=cfg.cutThr*1.7,info);
+  if(bd>cfg.cutTol*D){cutBlock=now+250;if(seg)seg.done=true;feedback(false,'Нет такого удара');addLog(`Взмах ${arw} не принят: нет такого удара (${info})`);return}
+  if(seg){seg.done=true;seg.ok=true}
+  const strong=sp>=cfg.cutThr*1.7;feedback(true,(strong?'Сильный ':'Удар ')+ARW8[((Math.round(CUTS[best].a/(Math.PI/4))%8)+8)%8]);
+  startCut(best,strong,info);
 }
 
 /* ---------- ускорение: укол ---------- */
@@ -293,7 +315,7 @@ function onImpact(A){
     if(!inR){if(st.drill==='cut'){st.sc.miss++;toast('Не достал','bad')}addLog('Удар не достал: подойди или сделай выпад');return}
     if(st.drill==='cut'){
       if(A.k===st.cutDir){st.sc.cut++;if(A.strong)st.sc.strong++;hitFx(p,A.strong);toast(A.strong?'Сильный удар!':'Удар!','good');st.cutDir=null;st.nextAt=gt+500}
-      else{st.sc.miss++;toast('Не туда','bad')}
+      else{st.sc.miss++;toast('Не туда','bad');feedback(false,'Нужно '+ARW8[((Math.round(CUTS[st.cutDir].a/(Math.PI/4))%8)+8)%8])}
     }else hitFx(p,A.strong);
   }else{
     const p=aimPt(g);
@@ -391,7 +413,21 @@ const BL=.86;
   for(let i=0;i<7;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.0146,.0012,6,24),brass);r.rotation.x=Math.PI/2;r.position.y=-.022-i*.016;model.add(r)}
   const pom=new THREE.Mesh(new THREE.SphereGeometry(.017,20,14),brass);pom.scale.set(1,.8,1);pom.position.y=-.142;model.add(pom);
 }
-function applyPose(p){sabre.position.set(p[0],p[1],p[2]);sabre.rotation.set(p[4]*D,-p[3]*D,p[5]*D,'YXZ')}
+function applyPose(p,o=sabre){o.position.set(p[0],p[1],p[2]);o.rotation.set(p[4]*D,-p[3]*D,p[5]*D,'YXZ')}
+/* призрак: полупрозрачная копия сабли показывает эталонную траекторию нужного удара */
+const gMat=new THREE.MeshBasicMaterial({color:0xffe3a0,transparent:true,opacity:.25,depthWrite:false});
+const ghost=new THREE.Group(),gModel=model.clone(true);gModel.traverse(o=>{if(o.isMesh)o.material=gMat});ghost.add(gModel);cam.add(ghost);ghost.visible=false;
+const lerpP=(a,b,e)=>a.map((v,i)=>v+(b[i]-v)*e),GHOST_T=1700;
+function updGhost(now){
+  const k=st.cutDir,show=started&&cfg.ghost&&st.drill==='cut'&&k&&!sab.act&&!seg&&sab.mode==='guard';
+  const u=(now%GHOST_T)/GHOST_T;ghost.visible=!!show&&u<.5;if(!ghost.visible)return;
+  const c=CUTS[k],im=impactPose(k);let p,op=.4;
+  if(u<.15)p=lerpP(guardPose(now),c.ch,ease[0](u/.15));
+  else if(u<.26)p=lerpP(c.ch,im,ease[1]((u-.15)/.11));
+  else if(u<.36)p=lerpP(im,c.fo,ease[2]((u-.26)/.1));
+  else{p=c.fo;op=.4*(1-(u-.36)/.14)}
+  gMat.opacity=op;applyPose(p,ghost);
+}
 const _v=new THREE.Vector3(),_e=new THREE.Euler();
 function proj(p,frac){_v.set(0,0,-frac*BL).applyEuler(_e.set(p[4]*D,-p[3]*D,p[5]*D,'YXZ'));_v.x+=p[0];_v.y+=p[1];_v.z+=p[2];_v.applyMatrix4(cam.projectionMatrix);return[(_v.x+1)/2*W,(1-_v.y)/2*H]}
 function strikePt(l){
@@ -485,6 +521,52 @@ function drawFx(g,now){
   const vg=fx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.35,W/2,H*.45,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(5,3,10,.5)');fx.fillStyle=vg;fx.fillRect(0,0,W,H);
   if(now<st.slowUntil){fx.fillStyle='rgba(120,150,220,.12)';fx.fillRect(0,0,W,H)}
   const ft=(now-st.flashT)/320;if(ft>=0&&ft<1){fx.fillStyle=`rgba(210,40,30,${.38*(1-ft)})`;fx.fillRect(0,0,W,H)}
+  drawRadar(now);
+}
+/* схема взмаха: эталонные сектора ударов, кольцо нужного размаха, живой след взмаха и причина отказа */
+function drawRadar(now){
+  if(!cfg.radar||!started)return;
+  const c=fx,tb=tz.getBoundingClientRect(),R=48,left=cfg.hand==='right',cx=left?16+R:W-16-R,cy=tb.bottom-R-6;
+  const fl=now-fb.t<1000,r0=R*.6,want=st.drill==='cut'?st.cutDir:null,tol=cfg.cutTol*D;
+  c.save();
+  c.fillStyle='rgba(14,12,20,.66)';c.beginPath();c.arc(cx,cy,R+5,0,7);c.fill();
+  c.strokeStyle=fl?(fb.ok?'#ffd27a':'#ff7a66'):'rgba(255,255,255,.22)';c.lineWidth=fl?2.5:1.5;c.stroke();
+  let hint='';
+  if(st.drill==='thrust'){
+    const f=Math.min(1,peakA/cfg.thr);c.strokeStyle='rgba(255,255,255,.15)';c.lineWidth=6;c.beginPath();c.arc(cx,cy,R*.78,0,7);c.stroke();
+    c.strokeStyle=f>=1?'#ffd27a':'rgba(240,190,80,.7)';c.beginPath();c.arc(cx,cy,R*.78,-Math.PI/2,-Math.PI/2+f*Math.PI*2);c.stroke();
+    const u=(now%1200)/1200,sc=1-.45*Math.min(1,u/.25);c.globalAlpha=u<.6?1:1-(u-.6)/.4;
+    c.strokeStyle='#f3ece2';c.lineWidth=2;c.beginPath();c.roundRect(cx-7*sc,cy-11*sc,14*sc,22*sc,3*sc);c.stroke();c.globalAlpha=1;
+    hint=`Толкни от себя · ${cfg.thr} м/с²`;
+  }else if(st.drill==='defend'&&sab.mode!=='guard'&&!sab.act){
+    const rd=Math.max(0,Math.min(1,1-(poseErr(ANCH[sab.mode])-4)/50));
+    c.strokeStyle='rgba(255,255,255,.15)';c.lineWidth=7;c.beginPath();c.arc(cx,cy,R*.78,0,7);c.stroke();
+    c.strokeStyle=rd>.6?'#ffd27a':'#ff9a7a';c.beginPath();c.arc(cx,cy,R*.78,-Math.PI/2,-Math.PI/2+rd*Math.PI*2);c.stroke();
+    hint=rd>.6?'Блок готов':'Блок встаёт…';
+  }else{
+    for(const k of CUTKEYS){const a=CUTS[k].a;c.fillStyle=k===want?'rgba(240,190,80,.5)':'rgba(255,255,255,.1)';c.beginPath();c.arc(cx,cy,R,a-tol,a+tol);c.arc(cx,cy,r0,a+tol,a-tol,true);c.closePath();c.fill()}
+    c.setLineDash([3,3]);c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=1;c.beginPath();c.arc(cx,cy,r0,0,7);c.stroke();c.setLineDash([]);
+    if(want&&cfg.ghost&&!seg&&!sab.act){
+      const u=(now%GHOST_T)/GHOST_T,a=CUTS[want].a;let d=-1,al=1;
+      if(u<.15)d=0;else if(u<.26)d=Math.pow((u-.15)/.11,1.7)*R*.92;else if(u<.45){d=R*.92;al=1-(u-.26)/.19}
+      if(d>=0){const px=cx+Math.cos(a)*d,py=cy+Math.sin(a)*d;c.globalAlpha=al;c.strokeStyle='rgba(240,190,80,.8)';c.lineWidth=3;c.beginPath();c.moveTo(cx,cy);c.lineTo(px,py);c.stroke();
+        c.fillStyle='#1d1408';c.strokeStyle='#ffe3a0';c.lineWidth=1.5;c.beginPath();c.roundRect(px-5,py-8,10,16,2.5);c.fill();c.stroke();c.globalAlpha=1}
+    }
+    const tr=seg?{pts:seg.pts,al:1}:lastTr&&now-lastTr.t<1000?{pts:lastTr.pts,al:1-(now-lastTr.t)/1000}:null;
+    if(tr&&tr.pts.length>1){
+      const S=r0/cfg.cutAmp,P=tr.pts.map(([x,y,v])=>{let X=x*S,Y=-y*S;const l=Math.hypot(X,Y);if(l>R+3){X*=(R+3)/l;Y*=(R+3)/l}return[cx+X,cy+Y,v]});
+      c.globalAlpha=tr.al;c.lineWidth=3;c.lineCap='round';
+      for(let i=1;i<P.length;i++){c.strokeStyle=P[i][2]>cfg.cutThr?'#ffd27a':'rgba(255,255,255,.8)';c.beginPath();c.moveTo(P[i-1][0],P[i-1][1]);c.lineTo(P[i][0],P[i][1]);c.stroke()}
+      const e=P[P.length-1];c.fillStyle='#fff';c.beginPath();c.arc(e[0],e[1],3.5,0,7);c.fill();c.globalAlpha=1;
+    }
+    c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(cx,cy,2.5,0,7);c.fill();
+    hint=want?`Резко ${ARW8[((Math.round(CUTS[want].a/(Math.PI/4))%8)+8)%8]} · ${CUTS[want].n}`:'Взмах кистью';
+  }
+  const t=fl?fb.txt:hint;c.font="700 14px 'Alegreya Sans',sans-serif";c.textAlign='center';
+  const w=c.measureText(t).width+16,lx=clamp(cx,w/2+6,W-w/2-6),ly=cy-R-20;
+  c.fillStyle='rgba(14,12,20,.78)';c.beginPath();c.roundRect(lx-w/2,ly-13,w,25,9);c.fill();
+  c.fillStyle=fl?(fb.ok?'#ffd27a':'#ff8b78'):'#f3ece2';c.fillText(t,lx,ly+5);
+  c.restore();
 }
 
 /* ---------- HUD ---------- */
@@ -515,7 +597,7 @@ function frame(now){
   const vt=now-st.volteT;st.camX=vt<500?-st.volteDir*W*.2*Math.sin(vt/500*Math.PI):0;
   if(calT&&now>=calT){calT=0;$('cd').hidden=true;if(Rcur){R0=Rcur;hist.length=0;aim.x=aim.y=0}toast('En garde','');addLog('Стойка зафиксирована')}
   if(started)upd();
-  updSabre(now,dt*ts);if(window.__dbg&&window.__dbg.freeze)for(let i=0;i<6;i++)sab.x[i]=__dbg.freeze[i];applyPose(sab.x);
+  updSabre(now,dt*ts);updGhost(now);if(window.__dbg&&window.__dbg.freeze)for(let i=0;i<6;i++)sab.x[i]=__dbg.freeze[i];applyPose(sab.x);
   if(sab.act){const tt=gt-sab.act.t0;if(tt>=sab.act.keys[0][0]&&tt<=sab.act.recT+60)trail.push({t:now,a:proj(sab.x,.35),b:proj(sab.x,1)})}
   while(trail.length&&now-trail[0].t>160)trail.shift();
   peakA*=Math.pow(.3,dt);peakW*=Math.pow(.3,dt);
@@ -586,12 +668,17 @@ const SET=[
   {k:'hand',t:'Рука',type:'seg',opts:[['right','Правая'],['left','Левая']]},
   {k:'mass',t:'Вес сабли',type:'r',min:.5,max:1.8,step:.05,u:' кг',n:'Тяжелее — больше инерции: сабля медленнее доводится, дольше возвращается после удара, позже встаёт в блок.'},
   {k:'range',t:'Угол наведения',type:'r',min:12,max:45,step:1,u:'°',n:'Насколько повернуть телефон в стойке, чтобы острие дошло до края корпуса.'},
+  {k:'anchorP',t:'Якорность',type:'seg',opts:[['20','Мягко'],['50','Средне'],['85','Строго']]},
+  {k:'anchor',t:'Якорность точно',type:'r',min:0,max:100,step:5,u:' %',n:'Насколько точно взмах должен совпасть с эталоном удара. Мягко — засчитываются медленные, короткие и неровные взмахи. Строго — только резкие, широкие и прямые. Двигает четыре порога ниже.'},
+  {k:'manual',t:'Тонкая настройка порогов',type:'c',n:'Включи, чтобы задавать пороги ниже по отдельности, без якорности.'},
   {k:'cutThr',t:'Порог скорости взмаха',type:'r',min:120,max:1200,step:10,u:'°/с',n:'Ниже порога взмах не считается ударом. От 1,7 порога удар сильный. Белая черта на шкале «Взмах» — порог.'},
   {k:'cutAmp',t:'Мин. размах взмаха',type:'r',min:6,max:50,step:1,u:'°'},
   {k:'straight',t:'Прямота взмаха',type:'r',min:.4,max:.98,step:.01,u:'',n:'Размах, делённый на пройденный путь. Выше — нужен более чистый, прямой взмах.'},
   {k:'cutTol',t:'Допуск направления',type:'r',min:15,max:60,step:1,u:'°',n:'Насколько взмах может отклоняться от одного из пяти ударов.'},
   {k:'thr',t:'Порог укола',type:'r',min:3,max:30,step:.5,u:' м/с²'},
   {k:'zDom',t:'Укол только вдоль оси телефона',type:'c'},
+  {k:'ghost',t:'Призрак удара',type:'c',n:'Полупрозрачная сабля и значок телефона на схеме показывают, как выполнить нужный удар.'},
+  {k:'radar',t:'Схема взмаха',type:'c',n:'Круг у большого пальца: сектора ударов, нужный размах, твой взмах и почему он не принят.'},
   {k:'high',t:'Высота квинты',type:'r',min:.3,max:1,step:.05,u:'',n:'Насколько поднять телефон, чтобы сабля ушла в защиту головы.'},
   {k:'sup',t:'Гасить толчки от касаний',type:'c',n:'После касания экрана толчки на время не считаются уколом.'},
   {k:'supMs',t:'Окно гашения',type:'r',min:0,max:400,step:10,u:' мс',n:'0 — фактически выключено.'},
@@ -607,17 +694,19 @@ $('setBody').innerHTML=SET.map(o=>{
 }).join('');
 const fmt=(v,o)=>o.step<1?(+v).toFixed(o.step<.1?2:1):v;
 function applyCfg(){
+  if(!cfg.manual){const v=anchorVals(cfg.anchor);cfg.cutThr=Math.round(v.cutThr/10)*10;cfg.cutAmp=Math.round(v.cutAmp);cfg.straight=+v.straight.toFixed(2);cfg.cutTol=Math.round(v.cutTol)}
   save();
   for(const o of SET){
     if(o.type==='r'){$('s_'+o.k).value=cfg[o.k];$('v_'+o.k).textContent=fmt(cfg[o.k],o)+o.u}
     else if(o.type==='c')$('s_'+o.k).checked=!!cfg[o.k];
-    else document.querySelectorAll(`[data-seg="${o.k}"]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg[o.k]));
+    else document.querySelectorAll(`[data-seg="${o.k}"]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(o.k==='anchorP'?cfg.anchor:cfg[o.k])));
   }
-  $('s_supMs').disabled=!cfg.sup;
+  $('s_supMs').disabled=!cfg.sup;for(const k of['cutThr','cutAmp','straight','cutTol'])$('s_'+k).disabled=!cfg.manual;$('s_anchor').disabled=cfg.manual;
+  document.querySelectorAll('[data-seg=anchorP]').forEach(b=>b.disabled=cfg.manual);
   tz.className='thumb '+(cfg.hand==='right'?'r':'l');$('dbg').hidden=!cfg.debug;
 }
 $('setBody').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;cfg[k]=el.type==='checkbox'?el.checked:+el.value;applyCfg()});
-$('setBody').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(!b)return;cfg[b.dataset.seg]=b.dataset.v;applyCfg()});
+$('setBody').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(!b||b.disabled)return;if(b.dataset.seg==='anchorP')cfg.anchor=+b.dataset.v;else cfg[b.dataset.seg]=b.dataset.v;applyCfg()});
 $('gear').addEventListener('click',()=>{$('sheet').hidden=false});
 $('close').addEventListener('click',()=>{$('sheet').hidden=true});
 $('rset').addEventListener('click',()=>{cfg={...DEF};applyCfg()});
