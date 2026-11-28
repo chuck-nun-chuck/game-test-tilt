@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Наклоняй телефон</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплая деревянная игрушка, спокойно и тактильно
+   IDEA: настольный лабиринт с шариком, который наклоняют руками
+   PICTURE: деревянная доска со стальным шариком, лунками и латунным финишем; второй режим — игральный кубик
+   COLOUR and TYPE: светлое дерево, тёмный орех, латунь; Rubik
+   LAYOUT: заголовок, доска во всю ширину, под ней панель управления */
+:root{color-scheme:light dark;--bg:light-dark(#efe2cf,#1b120c);--ink:light-dark(#2a1a10,#f1e4d2);--mut:light-dark(#7a5a40,#b59a80);--card:light-dark(#fbf4ea,#2a1d14);--line:light-dark(#dcc6aa,#433023);--acc:#d8432b;--brass:#e0b04a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:18px max(4vw,14px) 28px}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{margin:0 0 14px;color:var(--mut);font-size:16px}
+.stage{position:relative;width:min(100%,calc(70vh*10/14));aspect-ratio:10/14;margin:0 auto;border-radius:22px;background:radial-gradient(circle at 50% 35%,#7a4a26,#3b2212);box-shadow:0 2px 0 #00000022,0 18px 40px -14px #2a1508aa;touch-action:none;user-select:none;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cubeWrap{position:absolute;inset:0;display:none;place-items:center;perspective:900px}
+.cube{--s:min(42vw,190px);width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d}
+.face{position:absolute;inset:0;border-radius:18%;background:radial-gradient(circle at 30% 25%,#fffaf1,#efe3cf 70%,#d9c6a8);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;box-shadow:inset 0 0 0 2px #00000014;backface-visibility:hidden}
+.face i{width:62%;aspect-ratio:1;border-radius:50%;place-self:center;background:radial-gradient(circle at 35% 30%,#5a3a26,#1c100a)}
+.face i.n{visibility:hidden}
+.face i.r{background:radial-gradient(circle at 35% 30%,#f06a4f,#9e2412)}
+.ov{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:#1b0e06b8;color:#fbf2e4;text-align:center;backdrop-filter:blur(3px)}
+.ov[hidden]{display:none}
+.ov h2{font-size:28px;line-height:1.1;margin:0 0 8px}
+.ov p{margin:0 0 18px;color:#e6d3bb;font-size:16px}
+button{font:500 16px Rubik,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.big{background:var(--brass);color:#2a1a10;border:0;font-weight:700;padding:0 26px;min-height:52px;font-size:17px;box-shadow:0 4px 0 #a77c24}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #a77c24}
+.panel{margin-top:16px;display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;flex:1 1 220px}
+.seg button{flex:1;border:0;background:none;border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat b{display:block;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+label.sl{display:flex;align-items:center;gap:10px;flex:1 1 220px;font-size:15px;color:var(--mut)}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+#status{font-size:14px;color:var(--mut);margin:0;min-height:1.5em}
+@media(prefers-reduced-motion:reduce){.big:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Наклоняй телефон</h1>
+  <p class="sub">Шарик катится туда, куда наклонён экран. Доведи его до латунного кольца и не урони в лунки.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="board"></canvas>
+    <div id="cubeWrap"><div class="cube" id="cube"></div></div>
+    <div class="ov" id="ov">
+      <div>
+        <h2 id="ovT">Держи телефон ровно</h2>
+        <p id="ovP">Нажми кнопку и разреши доступ к датчикам движения. Без гироскопа можно водить пальцем по полю или стрелками.</p>
+        <button class="big" id="go">Включить гироскоп</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div class="seg" role="group" aria-label="Режим">
+        <button id="mMaze" aria-pressed="true">Лабиринт</button>
+        <button id="mCube" aria-pressed="false">Кубик</button>
+      </div>
+      <button id="cal">Обнулить наклон</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><span id="l1">Время</span><b id="v1">0.0 с</b></div>
+      <div class="stat"><span id="l2">Падения</span><b id="v2">0</b></div>
+      <div class="stat"><span>Наклон β / γ</span><b id="v3">0° / 0°</b></div>
+    </div>
+    <div class="row">
+      <label class="sl">Чувствительность <input type="range" id="sens" min="0.4" max="2" step="0.1" value="1"></label>
+      <button id="reset">Заново</button>
+    </div>
+    <p id="status" role="status">Датчики ещё не включены</p>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('board'),ctx=cv.getContext('2d'),stage=$('stage');
+const BW=10,BH=14,R=.38,HR=.5,GR=.62,E=.45;
+const walls=[[0,3,7,.4],[3,6.5,7,.4],[0,10,7,.4],[5,10.4,.4,1.9]];
+const holes=[[8.6,1.6],[4.6,4.8],[1.4,8.3],[6.2,8.2],[8.6,12.6],[3.3,11.4]];
+const START=[1.2,1.4],GOAL=[1.3,12.9];
+const s={x:START[0],y:START[1],vx:0,vy:0,phase:'intro',t0:0,t:0,started:false,falls:0,fp:0,fx:0,fy:0};
+let mode='maze',sens=1,k=1,ox=0,oy=0,W=0,H=0,bg=null;
+
+/* ---------- ввод ---------- */
+let last=null,base=null,gotSensor=false,denied=false,touching=false,p0=null,touchT={x:0,y:0},cubeDrag={x:-20,y:30},keys={};
+const tilt={x:0,y:0},cubeRot={x:-20,y:30,z:0};
+const wrap180=d=>((d%360)+540)%360-180;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function onOri(e){
+  if(e.beta==null)return;
+  if(!gotSensor){gotSensor=true;say('Гироскоп подключён. Держи телефон как удобно и нажми «Обнулить наклон».')}
+  last={a:e.alpha||0,b:e.beta,g:e.gamma||0};
+  if(!base)base={...last};
+}
+function deltas(){
+  if(!last||!base)return{a:0,b:0,g:0};
+  return{a:wrap180(last.a-base.a),b:wrap180(last.b-base.b),g:wrap180(last.g-base.g)};
+}
+function screenAng(){const a=(screen.orientation&&screen.orientation.angle)??window.orientation??0;return a*Math.PI/180}
+function sensorTilt(){
+  const d=deltas(),r=Math.PI/180;
+  const tx=Math.sin(clamp(d.g,-80,80)*r),ty=Math.sin(clamp(d.b,-80,80)*r),a=screenAng();
+  return{x:tx*Math.cos(a)+ty*Math.sin(a),y:-tx*Math.sin(a)+ty*Math.cos(a)};
+}
+async function enable(){
+  try{
+    if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+      const r=await DeviceOrientationEvent.requestPermission();
+      if(r!=='granted')throw new Error('denied');
+    }
+    window.addEventListener('deviceorientation',onOri);
+  }catch(err){denied=true}
+  $('ov').hidden=true;resetBall();
+  say('Ищу датчики…');
+  setTimeout(()=>{if(gotSensor)return;
+    say(denied?'Доступ к датчикам не выдан. На iPhone закрой вкладку, открой страницу заново и нажми «Разрешить». Пока можно водить пальцем.'
+      :!window.isSecureContext?'Страница открыта не по HTTPS — браузер не даёт датчики. Пока можно водить пальцем.'
+      :'Датчики не отвечают — веди пальцем по полю (как джойстиком) или жми стрелки.')},1500);
+}
+function say(t){$('status').textContent=t}
+
+stage.addEventListener('pointerdown',e=>{if(!$('ov').hidden)return;touching=true;p0={x:e.clientX,y:e.clientY,cx:cubeDrag.x,cy:cubeDrag.y};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{
+  if(!touching)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y;
+  touchT={x:clamp(dx/70,-1,1),y:clamp(dy/70,-1,1)};
+  cubeDrag={x:p0.cx-dy*.6,y:p0.cy+dx*.6};
+});
+const up=()=>{touching=false;touchT={x:0,y:0}};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){keys[e.key]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{delete keys[e.key]});
+addEventListener('orientationchange',()=>{base=null});
+if(screen.orientation)screen.orientation.addEventListener('change',()=>{base=null});
+
+function inputTilt(){
+  if(touching)return touchT;
+  const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  if(kx||ky)return{x:kx*.6,y:ky*.6};
+  if(gotSensor)return sensorTilt();
+  return{x:0,y:0};
+}
+
+/* ---------- кубик ---------- */
+const pips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const faces=[[1,'translateZ(calc(var(--s)/2))'],[6,'rotateY(180deg) translateZ(calc(var(--s)/2))'],[3,'rotateY(90deg) translateZ(calc(var(--s)/2))'],[4,'rotateY(-90deg) translateZ(calc(var(--s)/2))'],[2,'rotateX(90deg) translateZ(calc(var(--s)/2))'],[5,'rotateX(-90deg) translateZ(calc(var(--s)/2))']];
+$('cube').innerHTML=faces.map(([n,t])=>`<div class="face" style="transform:${t}">${[...Array(9)].map((_,i)=>`<i class="${pips[n].includes(i)?(n===1?'r':''):'n'}"></i>`).join('')}</div>`).join('');
+
+/* ---------- доска ---------- */
+function rnd(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647}
+function resize(){
+  const r=stage.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const pad=Math.min(W,H)*.045;k=Math.min((W-2*pad)/BW,(H-2*pad)/BH);ox=(W-BW*k)/2;oy=(H-BH*k)/2;
+  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;
+  const b=bg.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);drawBoard(b);
+}
+function drawBoard(b){
+  const X=v=>ox+v*k,Y=v=>oy+v*k;
+  // поле
+  let g=b.createLinearGradient(0,oy,0,oy+BH*k);g.addColorStop(0,'#e2b47c');g.addColorStop(1,'#cf9a5d');
+  b.fillStyle=g;b.beginPath();b.roundRect(ox,oy,BW*k,BH*k,k*.35);b.fill();
+  // волокна
+  b.save();b.clip();const rr=rnd(7);
+  for(let i=0;i<46;i++){
+    const y0=oy+rr()*BH*k,amp=k*(.1+rr()*.35),ph=rr()*6;
+    b.strokeStyle=`rgba(120,66,28,${.05+rr()*.09})`;b.lineWidth=.6+rr()*1.6;b.beginPath();
+    for(let x=0;x<=BW*k;x+=6){const yy=y0+Math.sin(x/(k*2.2)+ph)*amp;x?b.lineTo(ox+x,yy):b.moveTo(ox,yy)}
+    b.stroke();
+  }
+  // внутренняя тень рамки
+  b.strokeStyle='rgba(60,30,10,.35)';b.lineWidth=k*.25;b.strokeRect(ox,oy,BW*k,BH*k);
+  b.restore();
+  // лунки
+  for(const[hx,hy]of holes){
+    const gr=b.createRadialGradient(X(hx),Y(hy)+k*.08,k*.05,X(hx),Y(hy),HR*k);
+    gr.addColorStop(0,'#0b0603');gr.addColorStop(.75,'#2a160a');gr.addColorStop(1,'#5b3417');
+    b.fillStyle=gr;b.beginPath();b.arc(X(hx),Y(hy),HR*k,0,7);b.fill();
+    b.strokeStyle='rgba(255,230,200,.35)';b.lineWidth=1.2;b.beginPath();b.arc(X(hx),Y(hy),HR*k,.2*Math.PI,.8*Math.PI);b.stroke();
+  }
+  // финиш
+  const gx=X(GOAL[0]),gy=Y(GOAL[1]);
+  let gg=b.createRadialGradient(gx,gy,0,gx,gy,GR*k);gg.addColorStop(0,'#8c5a1c');gg.addColorStop(1,'#5c3810');
+  b.fillStyle=gg;b.beginPath();b.arc(gx,gy,GR*k,0,7);b.fill();
+  b.strokeStyle='#e0b04a';b.lineWidth=k*.14;b.beginPath();b.arc(gx,gy,GR*k,0,7);b.stroke();
+  b.strokeStyle='#fff0c2';b.lineWidth=k*.04;b.beginPath();b.arc(gx,gy,GR*k-k*.03,Math.PI*1.1,Math.PI*1.6);b.stroke();
+  // старт
+  b.strokeStyle='rgba(90,50,20,.45)';b.setLineDash([k*.12,k*.12]);b.lineWidth=1.5;b.beginPath();b.arc(X(START[0]),Y(START[1]),R*k*1.35,0,7);b.stroke();b.setLineDash([]);
+  // стенки
+  for(const[wx,wy,ww,wh]of walls){
+    b.fillStyle='rgba(50,24,8,.35)';b.fillRect(X(wx)+k*.1,Y(wy)+k*.14,ww*k,wh*k);
+    const wg=b.createLinearGradient(0,Y(wy),0,Y(wy+wh));wg.addColorStop(0,'#9a6438');wg.addColorStop(1,'#6a3d1d');
+    b.fillStyle=wg;b.fillRect(X(wx),Y(wy),ww*k,wh*k);
+    b.fillStyle='rgba(255,220,170,.35)';b.fillRect(X(wx),Y(wy),ww*k,Math.max(1,k*.05));
+  }
+}
+function drawBall(x,y,sc,al){
+  const X=ox+x*k,Y=oy+y*k,r=R*k*sc;
+  ctx.globalAlpha=al;
+  ctx.fillStyle='rgba(40,18,4,.32)';ctx.beginPath();ctx.ellipse(X+r*.28,Y+r*.38,r*1.02,r*.92,0,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(X-r*.38,Y-r*.42,r*.05,X,Y,r);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.25,'#dfe3e8');g.addColorStop(.7,'#7c838d');g.addColorStop(1,'#30343a');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+/* ---------- физика ---------- */
+function resetBall(){Object.assign(s,{x:START[0],y:START[1],vx:0,vy:0,phase:'play',started:false,t:0})}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function step(dt){
+  const acc=26*sens;
+  s.vx+=tilt.x*acc*dt;s.vy+=tilt.y*acc*dt;
+  const f=Math.exp(-.8*dt);s.vx*=f;s.vy*=f;
+  s.x+=s.vx*dt;s.y+=s.vy*dt;
+  let hit=0;
+  if(s.x<R){s.x=R;if(s.vx<0){hit=Math.max(hit,-s.vx);s.vx*=-E}}
+  if(s.x>BW-R){s.x=BW-R;if(s.vx>0){hit=Math.max(hit,s.vx);s.vx*=-E}}
+  if(s.y<R){s.y=R;if(s.vy<0){hit=Math.max(hit,-s.vy);s.vy*=-E}}
+  if(s.y>BH-R){s.y=BH-R;if(s.vy>0){hit=Math.max(hit,s.vy);s.vy*=-E}}
+  for(const[wx,wy,ww,wh]of walls){
+    const cx=clamp(s.x,wx,wx+ww),cy=clamp(s.y,wy,wy+wh);
+    let dx=s.x-cx,dy=s.y-cy,d=Math.hypot(dx,dy);
+    if(d<R){
+      if(d<1e-6){dx=0;dy=s.y<wy+wh/2?-1:1;d=1}
+      const nx=dx/d,ny=dy/d;s.x=cx+nx*R;s.y=cy+ny*R;
+      const vn=s.vx*nx+s.vy*ny;
+      if(vn<0){hit=Math.max(hit,-vn);s.vx-=(1+E)*vn*nx;s.vy-=(1+E)*vn*ny}
+    }
+  }
+  if(hit>2.5)buzz(12);
+  for(const[hx,hy]of holes){
+    if(Math.hypot(s.x-hx,s.y-hy)<HR*.8){s.phase='fall';s.fp=0;s.fx=hx;s.fy=hy;buzz(60);return}
+  }
+  if(Math.hypot(s.x-GOAL[0],s.y-GOAL[1])<GR*.65){
+    s.phase='win';buzz([30,60,30]);
+    $('ovT').textContent='Финиш!';
+    $('ovP').textContent=`Время ${s.t.toFixed(1)} с, падений: ${s.falls}.`;
+    $('go').textContent='Ещё раз';$('ov').hidden=false;
+  }
+}
+
+/* ---------- цикл ---------- */
+let prev=performance.now();
+function frame(now){
+  const dt=Math.min(.033,(now-prev)/1000);prev=now;
+  const it=inputTilt(),sm=1-Math.exp(-dt*18);
+  tilt.x+=(clamp(it.x,-1,1)-tilt.x)*sm;tilt.y+=(clamp(it.y,-1,1)-tilt.y)*sm;
+  const d=deltas();
+  $('v3').textContent=`${Math.round(d.b)}° / ${Math.round(d.g)}°`;
+  if(mode==='maze'){
+    if(s.phase==='play'){
+      for(let i=0;i<4;i++){step(dt/4);if(s.phase!=='play')break}
+      if(!s.started&&Math.hypot(s.vx,s.vy)>.4){s.started=true;s.t0=now}
+      if(s.started&&s.phase!=='win')s.t=(now-s.t0)/1000;
+    }else if(s.phase==='fall'){
+      s.fp+=dt/.45;s.x+=(s.fx-s.x)*.25;s.y+=(s.fy-s.y)*.25;
+      if(s.fp>=1){s.falls++;const keep=s.t0,st=s.started;resetBall();s.started=st;s.t0=keep}
+    }
+    $('v1').textContent=`${s.t.toFixed(1)} с`;$('v2').textContent=s.falls;
+    ctx.clearRect(0,0,W,H);if(bg)ctx.drawImage(bg,0,0,W,H);
+    const p=s.phase==='fall'?s.fp:0;drawBall(s.x,s.y,1-p*.6,1-p*.9);
+  }else{
+    let tx,ty,tz=0;
+    if(gotSensor&&!touching){tx=-d.b;ty=d.g;tz=-d.a}else{tx=cubeDrag.x;ty=cubeDrag.y}
+    const c=1-Math.exp(-dt*14);
+    cubeRot.x+=(tx-cubeRot.x)*c;cubeRot.y+=(ty-cubeRot.y)*c;cubeRot.z+=(tz-cubeRot.z)*c;
+    $('cube').style.transform=`rotateX(${cubeRot.x}deg) rotateY(${cubeRot.y}deg) rotateZ(${cubeRot.z}deg)`;
+    $('v1').textContent=`${Math.round(d.a)}°`;$('v2').textContent=gotSensor?'вкл':'палец';
+  }
+  requestAnimationFrame(frame);
+}
+
+function setMode(m){
+  mode=m;$('mMaze').setAttribute('aria-pressed',m==='maze');$('mCube').setAttribute('aria-pressed',m==='cube');
+  cv.style.display=m==='maze'?'block':'none';$('cubeWrap').style.display=m==='cube'?'grid':'none';
+  $('l1').textContent=m==='maze'?'Время':'Поворот α';$('l2').textContent=m==='maze'?'Падения':'Управление';
+  $('reset').disabled=m!=='maze';
+}
+$('go').addEventListener('click',()=>{if(s.phase==='win'){$('ov').hidden=true;s.falls=0;resetBall()}else enable()});
+$('mMaze').addEventListener('click',()=>setMode('maze'));
+$('mCube').addEventListener('click',()=>setMode('cube'));
+$('cal').addEventListener('click',()=>{if(last)base={...last};cubeDrag={x:0,y:0};say(gotSensor?'Текущее положение телефона стало «ровным».':'Наклон сброшен.')});
+$('reset').addEventListener('click',()=>{s.falls=0;resetBall();$('ov').hidden=true});
+$('sens').addEventListener('input',e=>{sens=+e.target.value});
+const ro=new ResizeObserver(resize);ro.observe(stage);
+resize();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
